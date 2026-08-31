@@ -321,7 +321,7 @@ class AddProductScreenViewModel @Inject constructor(
         // button shows progress instantly, and ignore taps while a generation
         // is already running — otherwise impatient re-taps start duplicate jobs.
         if (_state.value.isAiLoading) return
-        _state.value = _state.value.copy(isAiLoading = true, error = "")
+        _state.value = _state.value.copy(isAiLoading = true, error = "", aiLimitReached = false)
         viewModelScope.launch {
             val fileParts = compressImagesToParts(images)
             // Every picked image failed to read — bail out with a clear message
@@ -353,7 +353,8 @@ class AddProductScreenViewModel @Inject constructor(
                         } else {
                             _state.value = _state.value.copy(
                                 isAiLoading = false,
-                                error = envelope?.message ?: "AI couldn't generate a draft."
+                                error = envelope?.message ?: "AI couldn't generate a draft.",
+                                aiLimitReached = envelope?.code == "AI_LIMIT_REACHED"
                             )
                             onComplete(false)
                         }
@@ -369,6 +370,11 @@ class AddProductScreenViewModel @Inject constructor(
                 }
             }.launchIn(viewModelScope)
         }
+    }
+
+    /** Closes the Premium upsell without retrying. */
+    fun dismissAiLimit() {
+        _state.value = _state.value.copy(aiLimitReached = false, error = "")
     }
 
     /**

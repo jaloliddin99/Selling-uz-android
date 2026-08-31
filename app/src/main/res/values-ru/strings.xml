@@ -415,4 +415,6 @@
     <string name="seller_listings">Объявления</string>
     <string name="seller_no_posts">Пока нет объявлений</string>
 
+    <string name="ai_limit_title">Дневной лимит AI исчерпан</string>
+    <string name="ai_limit_later">Позже</string>
 </resources>

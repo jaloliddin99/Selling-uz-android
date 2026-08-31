@@ -416,4 +416,6 @@
     <string name="seller_listings">E\'lonlar</string>
     <string name="seller_no_posts">Hozircha e\'lonlar yo\'q</string>
 
+    <string name="ai_limit_title">Bugungi AI limiti tugadi</string>
+    <string name="ai_limit_later">Keyinroq</string>
 </resources>

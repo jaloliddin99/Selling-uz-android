@@ -10,7 +10,9 @@ import uz.promo.selling.data.remote.models.post.PostParamDTO
 data class AiDraftEnvelope(
     val success: Boolean? = null,
     val message: String? = null,
-    val data: AiListingDraftResponse? = null
+    val data: AiListingDraftResponse? = null,
+    /** e.g. "AI_LIMIT_REACHED" - branch on this, never on [message]. */
+    val code: String? = null
 )
 
 data class AiListingDraftResponse(

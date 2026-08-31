@@ -41,6 +41,8 @@ data class AddProductScreenState(
     val showCameraOrGalleryDialog: Boolean = false,
     val isAiLoading: Boolean = false,
     val aiDraft: AiListingDraftResponse? = null,
+    /** Free daily AI quota is spent - show the Premium upsell, not an error. */
+    val aiLimitReached: Boolean = false,
 )
 
 data class MapScreenScreenState(

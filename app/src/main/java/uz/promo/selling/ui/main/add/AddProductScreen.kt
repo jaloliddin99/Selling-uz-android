@@ -59,6 +59,7 @@ fun AddProductRoute(
     addProductViewModel: AddProductScreenViewModel = hiltViewModel(),
     goToDetailsPage: () -> Unit,
     goToMapScreen: () -> Unit,
+    goToPremium: () -> Unit = {},
     onCreatingChange: (Boolean) -> Unit = {},
     /** Non-null puts the wizard in edit mode for an existing post. */
     editInit: EditPostInit? = null
@@ -105,6 +106,7 @@ fun AddProductRoute(
                 map = effectiveMap,
                 onLocationClick = goToMapScreen,
                 onChangeCategory = navigateToCategories,
+                onGoPremium = goToPremium,
                 onBack = { mode = null },
                 onPublished = goToDetailsPage,
                 modifier = modifier.weight(1f)

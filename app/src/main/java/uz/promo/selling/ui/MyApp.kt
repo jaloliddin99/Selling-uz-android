@@ -595,6 +595,9 @@ fun NavigationGraph(
                     navigateToCategories = {
                         navController.navigate(Screen.Categories.route)
                     },
+                    goToPremium = {
+                        navController.navigate(Screen.Premium.route)
+                    },
                     item = item,
                     map = map,
                     onCreatingChange = onAddFlowActiveChange,
@@ -639,6 +642,9 @@ fun NavigationGraph(
                     AddProductRoute(
                         navigateToCategories = {
                             navController.navigate(Screen.Categories.route)
+                        },
+                        goToPremium = {
+                            navController.navigate(Screen.Premium.route)
                         },
                         item = item,
                         map = map,

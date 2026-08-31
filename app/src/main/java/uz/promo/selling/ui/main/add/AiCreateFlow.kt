@@ -14,9 +14,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.RocketLaunch
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,9 +43,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.category.CategoryItem
@@ -43,6 +59,7 @@ import uz.promo.selling.data.remote.models.post.toPostDto
 import uz.promo.selling.ui.main.add.dynamic.DynamicView
 import uz.promo.selling.ui.main.add.dynamic.DynamicViewData
 import uz.promo.selling.ui.map.MapScreenData
+import uz.promo.selling.ui.theme.PremiumGold
 
 /**
  * AI-first posting flow: add photos (+ location) → "Generate listing" → magic
@@ -56,6 +73,7 @@ fun AiCreateFlow(
     map: MapScreenData?,
     onLocationClick: () -> Unit,
     onChangeCategory: () -> Unit,
+    onGoPremium: () -> Unit,
     onBack: () -> Unit,
     onPublished: () -> Unit,
     modifier: Modifier = Modifier
@@ -144,7 +162,8 @@ fun AiCreateFlow(
                 loadingText = stringResource(R.string.ai_analyzing_photos)
             )
 
-            if (state.error.isNotEmpty()) {
+            // The quota case gets the Premium sheet instead of red error text.
+            if (state.error.isNotEmpty() && !state.aiLimitReached) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     localizedError(LocalContext.current, state.error),
@@ -177,6 +196,98 @@ fun AiCreateFlow(
     // Full-screen magic overlay while the AI generates the listing.
     if (state.isAiLoading) {
         AiGeneratingOverlay()
+    }
+
+    // Running out of free drafts is a moment of intent, not a failure - the
+    // seller just asked for AI. Shown over the current stage so nothing they
+    // entered is lost if they dismiss it.
+    if (state.aiLimitReached) {
+        AiLimitPremiumSheet(
+            message = state.error,
+            onGoPremium = {
+                viewModel.dismissAiLimit()
+                onGoPremium()
+            },
+            onDismiss = { viewModel.dismissAiLimit() }
+        )
+    }
+}
+
+/** Premium upsell shown when the free daily AI quota is spent. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiLimitPremiumSheet(
+    message: String,
+    onGoPremium: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_premium_crown),
+                contentDescription = null,
+                tint = PremiumGold,
+                modifier = Modifier.size(52.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.ai_limit_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            if (message.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+            AiLimitFeature(Icons.Rounded.AutoAwesome, stringResource(R.string.premium_feature_ai))
+            AiLimitFeature(Icons.Rounded.RocketLaunch, stringResource(R.string.premium_feature_boosts))
+            AiLimitFeature(Icons.Rounded.Verified, stringResource(R.string.premium_feature_badge))
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = onGoPremium,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PremiumGold,
+                    contentColor = Color.Black
+                )
+            ) {
+                Text(stringResource(R.string.get_premium), fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.ai_limit_later))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiLimitFeature(icon: ImageVector, text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = PremiumGold, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

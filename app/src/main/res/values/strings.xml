@@ -414,4 +414,6 @@
     <string name="seller_listings">Listings</string>
     <string name="seller_no_posts">No listings yet</string>
 
+    <string name="ai_limit_title">Free AI limit reached for today</string>
+    <string name="ai_limit_later">Maybe later</string>
 </resources>
