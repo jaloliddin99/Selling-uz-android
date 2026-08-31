@@ -90,7 +90,6 @@ fun AiCreateFlow(
             images = images,
             map = map,
             onChangeCategory = onChangeCategory,
-            onLocationClick = onLocationClick,
             onBack = { stage = "INPUT" },
             onPublished = onPublished,
             modifier = modifier
@@ -134,7 +133,7 @@ fun AiCreateFlow(
 
             AiAutoFillButton(
                 isLoading = state.isAiLoading,
-                enabled = images.isNotEmpty(),
+                enabled = images.isNotEmpty() && map != null,
                 onClick = {
                     viewModel.generateDraftFromImages(images) { success ->
                         if (success) stage = "REVIEW"
@@ -188,7 +187,6 @@ private fun AiReviewScreen(
     images: List<ImageUrl>,
     map: MapScreenData?,
     onChangeCategory: () -> Unit,
-    onLocationClick: () -> Unit,
     onBack: () -> Unit,
     onPublished: () -> Unit,
     modifier: Modifier = Modifier
@@ -301,11 +299,6 @@ private fun AiReviewScreen(
                 .fillMaxWidth()
                 .height(120.dp)
         )
-        Spacer(Modifier.height(12.dp))
-
-        OutlinedButton(onClick = onLocationClick, modifier = Modifier.fillMaxWidth()) {
-            Text(map?.addressName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.select_location))
-        }
         Spacer(Modifier.height(12.dp))
 
         // Detail fields incl. price — pre-filled by AI (price stays empty for the user).
