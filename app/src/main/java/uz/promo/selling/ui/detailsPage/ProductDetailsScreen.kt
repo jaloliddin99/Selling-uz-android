@@ -206,7 +206,6 @@ fun ProductDetailsScreen(
     imageSharedModifier: Modifier = Modifier
 ) {
 
-    val isFeedLoading = state.isLoading
     val data = state.registerMain
     // The bottom action bar only shows for the post owner; only reserve space for
     // it in that case so other viewers don't get a large empty gap at the bottom.
@@ -224,7 +223,7 @@ fun ProductDetailsScreen(
         mutableIntStateOf(-1)
     }
 
-    if (isFeedLoading && data == null) {
+    if (data == null && state.error.isEmpty()) {
         ShimmerDetailsContent()
     } else {
         // Backdrop for the glass toolbar buttons and floating bottom bars.
@@ -434,7 +433,6 @@ private fun ProductHeader(data: PostDetailsData?, onLikeClicked: (Int) -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
             .padding(top = 12.dp)
             .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
@@ -589,7 +587,6 @@ private fun DescriptionSection(description: String) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
             .padding(top = 12.dp)
             .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
@@ -622,7 +619,6 @@ private fun CharacteristicsSection(data: PostDetailsData) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
             .padding(top = 12.dp)
             .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
@@ -734,7 +730,6 @@ private fun LocationSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
             .padding(top = 12.dp)
             .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
@@ -849,7 +844,6 @@ private fun SellerSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
             .padding(top = 12.dp)
             .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))

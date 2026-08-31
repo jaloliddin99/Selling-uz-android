@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
@@ -107,34 +108,34 @@ fun ShimmerCategoryItem(modifier: Modifier = Modifier) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(MaterialTheme.spacing.dimen12Dp),
-        modifier = modifier
-            .width(MaterialTheme.spacing.dimen100Dp)
-            .height(MaterialTheme.spacing.dimen120Dp)
+        modifier = modifier.width(100.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(MaterialTheme.spacing.dimen120Dp)
-                .padding(
-                    start = MaterialTheme.spacing.dimen8Dp,
-                    end = MaterialTheme.spacing.dimen8Dp
-                ),
+                .padding(horizontal = 8.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Circle image
+            // Same 60dp disc the loaded tile draws.
             Box(
                 modifier = Modifier
-                    .width(60.dp)
-                    .height(60.dp)
+                    .size(60.dp)
                     .clip(CircleShape)
                     .shimmerEffect()
             )
-            // Text
+            // Two bars for the two-line label, so nothing shifts on load.
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.7f)
-                    .height(12.dp)
+                    .fillMaxWidth(0.85f)
+                    .height(9.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .shimmerEffect()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.55f)
+                    .height(9.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .shimmerEffect()
             )
@@ -208,7 +209,7 @@ fun ShimmerCategoriesRow(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
     ) {
-        repeat(4) {
+        repeat(5) {
             Spacer(modifier = Modifier.width(MaterialTheme.spacing.dimen8Dp))
             ShimmerCategoryItem()
         }

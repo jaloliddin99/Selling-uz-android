@@ -38,7 +38,11 @@ class PresentViewModel @Inject constructor(
         pagingSourceFactory = { ProductsPagingSource(apiInterface) }
     ).flow.cachedIn(viewModelScope)
 
-    private val _state = mutableStateOf(PresentProductState())
+    // Starts loading: this screen exists to fetch a post, and the fetch is
+    // kicked off from the composable, so the first frame arrives before
+    // Resource.Loading does. Defaulting to false flashed the real layout with
+    // null data until then.
+    private val _state = mutableStateOf(PresentProductState(isLoading = true))
     val state: State<PresentProductState> = _state
 
     fun getProductDetail(
