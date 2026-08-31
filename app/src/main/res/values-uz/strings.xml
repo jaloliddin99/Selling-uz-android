@@ -418,4 +418,9 @@
 
     <string name="ai_limit_title">Bugungi AI limiti tugadi</string>
     <string name="ai_limit_later">Keyinroq</string>
+    <string name="chat_confirm_block_title">Foydalanuvchi bloklansinmi?</string>
+    <string name="chat_confirm_block_body">U sizga yoza olmaydi, siz ham unga yoza olmaysiz. Buni istalgan vaqtda bekor qilish mumkin.</string>
+    <string name="chat_confirm_unblock_title">Blokdan chiqarilsinmi?</string>
+    <string name="chat_confirm_unblock_body">Bu chatda yana yozisha olasiz.</string>
+    <string name="chat_list_blocked">Bloklangan</string>
 </resources>

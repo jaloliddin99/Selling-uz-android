@@ -417,4 +417,9 @@
 
     <string name="ai_limit_title">Дневной лимит AI исчерпан</string>
     <string name="ai_limit_later">Позже</string>
+    <string name="chat_confirm_block_title">Заблокировать пользователя?</string>
+    <string name="chat_confirm_block_body">Он не сможет писать вам, а вы — ему. Это можно отменить в любой момент.</string>
+    <string name="chat_confirm_unblock_title">Разблокировать пользователя?</string>
+    <string name="chat_confirm_unblock_body">Вы снова сможете переписываться в этом чате.</string>
+    <string name="chat_list_blocked">Заблокирован</string>
 </resources>

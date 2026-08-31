@@ -153,6 +153,9 @@ fun ChatDetailRoute(
     var menuOpen by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    // Blocking cuts off a conversation in both directions, and unblocking undoes
+    // a deliberate choice - neither should happen on a single stray tap.
+    var showBlockConfirm by remember { mutableStateOf(false) }
 
     val title = viewModel.state.conversation?.otherUserName
         ?: stringResource(R.string.messages_title)
@@ -198,8 +201,7 @@ fun ChatDetailRoute(
                             leadingIcon = { Icon(Icons.Filled.Block, null) },
                             onClick = {
                                 menuOpen = false
-                                if (blocked) viewModel.unblock(conversationId)
-                                else viewModel.block(conversationId)
+                                showBlockConfirm = true
                             }
                         )
                         DropdownMenuItem(
@@ -225,7 +227,8 @@ fun ChatDetailRoute(
             modifier = Modifier.fillMaxSize(),
             viewModel = viewModel,
             conversationId = conversationId,
-            blocked = blocked
+            blocked = blocked,
+            onUnblockRequest = { showBlockConfirm = true }
         )
     }
 
@@ -240,6 +243,48 @@ fun ChatDetailRoute(
                         context.getString(R.string.chat_reported),
                         Toast.LENGTH_SHORT
                     ).show()
+                }
+            }
+        )
+    }
+
+    if (showBlockConfirm) {
+        AlertDialog(
+            onDismissRequest = { showBlockConfirm = false },
+            title = {
+                Text(
+                    stringResource(
+                        if (blocked) R.string.chat_confirm_unblock_title
+                        else R.string.chat_confirm_block_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (blocked) R.string.chat_confirm_unblock_body
+                        else R.string.chat_confirm_block_body
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBlockConfirm = false
+                    if (blocked) viewModel.unblock(conversationId)
+                    else viewModel.block(conversationId)
+                }) {
+                    Text(
+                        stringResource(
+                            if (blocked) R.string.chat_unblock else R.string.chat_block
+                        ),
+                        color = if (blocked) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBlockConfirm = false }) {
+                    Text(stringResource(R.string.chat_cancel))
                 }
             }
         )
@@ -326,7 +371,8 @@ private fun ChatDetailScreen(
     modifier: Modifier,
     viewModel: ChatDetailViewModel,
     conversationId: Long,
-    blocked: Boolean
+    blocked: Boolean,
+    onUnblockRequest: () -> Unit
 ) {
     val state = viewModel.state
     val listState = rememberLazyListState()
@@ -414,7 +460,7 @@ private fun ChatDetailScreen(
         ) {
             if (blocked) {
                 Box(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
-                    BlockedBar(onUnblock = { viewModel.unblock(conversationId) })
+                    BlockedBar(onUnblock = onUnblockRequest)
                 }
             } else {
                 MessageInput(

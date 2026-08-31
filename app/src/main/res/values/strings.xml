@@ -416,4 +416,9 @@
 
     <string name="ai_limit_title">Free AI limit reached for today</string>
     <string name="ai_limit_later">Maybe later</string>
+    <string name="chat_confirm_block_title">Block this user?</string>
+    <string name="chat_confirm_block_body">They will not be able to message you, and you will not be able to message them. You can undo this at any time.</string>
+    <string name="chat_confirm_unblock_title">Unblock this user?</string>
+    <string name="chat_confirm_unblock_body">You will both be able to send messages in this chat again.</string>
+    <string name="chat_list_blocked">Blocked</string>
 </resources>
