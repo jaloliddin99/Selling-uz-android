@@ -289,7 +289,12 @@ fun HomeScreen(
             // bottom: clearance for the floating glass nav bar.
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = statusTop + 116.dp,
-                bottom = 96.dp
+                bottom = 96.dp,
+                // The other half of each card's 4dp gutter, so a card still sits
+                // 8dp from the screen edge while the gap between two of them
+                // halves to 8dp.
+                start = 4.dp,
+                end = 4.dp
             ),
         ) {
             // ── Categories Section ──
@@ -298,7 +303,7 @@ fun HomeScreen(
                     text = stringResource(id = R.string.category),
                     style = TextStyle.Default,
                     modifier = Modifier.padding(
-                        start = MaterialTheme.spacing.dimen8Dp,
+                        start = MaterialTheme.spacing.dimen4Dp,
                         bottom = MaterialTheme.spacing.dimen8Dp
                     ),
                     fontWeight = FontWeight.SemiBold,
@@ -322,7 +327,7 @@ fun HomeScreen(
                 Text(
                     text = stringResource(id = R.string.near_you),
                     modifier = Modifier.padding(
-                        start = MaterialTheme.spacing.dimen8Dp,
+                        start = MaterialTheme.spacing.dimen4Dp,
                         top = MaterialTheme.spacing.dimen8Dp,
                         bottom = MaterialTheme.spacing.dimen8Dp
                     ),
@@ -384,7 +389,7 @@ fun HomeScreen(
                     text = stringResource(id = R.string.all_posts),
                     style = TextStyle.Default,
                     modifier = Modifier.padding(
-                        start = MaterialTheme.spacing.dimen8Dp,
+                        start = MaterialTheme.spacing.dimen4Dp,
                         top = MaterialTheme.spacing.dimen8Dp
                     ),
                     fontWeight = FontWeight.SemiBold,
@@ -410,6 +415,13 @@ fun HomeScreen(
                         ProductItem(
                             item,
                             onItemClicked = navigateToProduct,
+                            // Half the shared default: the feed is the one place
+                            // cards are read in bulk, so the gutter competes with
+                            // the cards for attention. The grid's own 4dp start/end
+                            // gives back what this takes, keeping the screen margin.
+                            paddingValues = androidx.compose.foundation.layout.PaddingValues(
+                                start = 4.dp, top = 8.dp, end = 4.dp
+                            ),
                             onItemLongLicked = {},
                             imageModifier = postImageModifier(item.id),
                             // Session toggles win; otherwise the server's answer.
