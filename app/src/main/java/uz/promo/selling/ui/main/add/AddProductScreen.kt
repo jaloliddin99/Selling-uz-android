@@ -304,7 +304,7 @@ fun AddProductScreen(
     // photo correctly blocks submit.
     val isStep3Valid = galleryImageUri.isNotEmpty()
             && galleryImageUri.size < 10
-            && dynamicDataCorrect(dynamicViewData)
+            && dynamicDataCorrect(dynamicViewData, viewModel.negotiable)
     val isSubmitEnabled = isStep1Valid && isStep2Valid && isStep3Valid
 
     val isNextEnabled = when (currentStep) {
@@ -474,8 +474,13 @@ fun AddProductScreen(
     }
 }
 
-private fun dynamicDataCorrect(map: Map<String, DynamicViewData>): Boolean {
+/**
+ * @param negotiable when true the price field is hidden, so requiring it would
+ *   leave Publish permanently disabled with nothing on screen to fix.
+ */
+private fun dynamicDataCorrect(map: Map<String, DynamicViewData>, negotiable: Boolean): Boolean {
     map.forEach { (s, dynamicViewData) ->
+        if (negotiable && dynamicViewData.code == "price") return@forEach
         if (dynamicViewData.isRequired) {
             if (!dynamicViewData.isValid) {
                 Log.d(

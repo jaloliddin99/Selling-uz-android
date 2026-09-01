@@ -1,5 +1,8 @@
 package uz.promo.selling.ui.categoriesList
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -104,9 +107,16 @@ fun CategoriesScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            // The list runs under the system navigation bar, so the last card
+            // was half-hidden behind it. Added to the content padding rather
+            // than as a modifier so the bar stays a scroll-through area instead
+            // of clipping the list short.
             contentPadding = PaddingValues(
-                horizontal = MaterialTheme.spacing.dimen12Dp,
-                vertical = MaterialTheme.spacing.dimen8Dp
+                start = MaterialTheme.spacing.dimen12Dp,
+                end = MaterialTheme.spacing.dimen12Dp,
+                top = MaterialTheme.spacing.dimen8Dp,
+                bottom = MaterialTheme.spacing.dimen8Dp +
+                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             )
         ) {
             val categories = state.categoryList ?: return@LazyColumn

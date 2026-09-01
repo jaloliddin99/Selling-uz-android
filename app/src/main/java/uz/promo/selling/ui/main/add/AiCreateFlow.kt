@@ -364,7 +364,11 @@ private fun AiReviewScreen(
     val canPublish = viewModel.titleValue.text.length > 3 &&
             viewModel.descriptionVM.text.length > 10 &&
             images.isNotEmpty() && map != null && categoryId != null &&
-            dynamicViewData.values.all { !it.isRequired || it.isValid }
+            // Price is hidden while negotiable is ticked, so requiring it would
+            // leave Publish disabled with nothing on screen to fix.
+            dynamicViewData.values.all {
+                (viewModel.negotiable && it.code == "price") || !it.isRequired || it.isValid
+            }
 
     Column(
         modifier = modifier
