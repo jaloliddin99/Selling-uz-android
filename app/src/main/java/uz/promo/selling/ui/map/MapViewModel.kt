@@ -1,5 +1,7 @@
 package uz.promo.selling.ui.map
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
@@ -130,16 +132,31 @@ class MapViewModel @Inject constructor(
         }
     }
 
-    fun locationObserve() = viewModelScope.launch {
-        locationTrackerRepository.getCurrentLocation().collectLatest {
+    /**
+     * Guards against a second collector: the screen locates on open and the GPS
+     * button can be tapped while that is still running.
+     */
+    private var locationJob: Job? = null
+
+    fun locationObserve() {
+        if (locationJob?.isActive == true) return
+        locationJob = viewModelScope.launch {
+            // first(), not collectLatest: every fix used to set a new cameraTarget,
+            // and successive fixes differ by metres, so the LaunchedEffect keyed on
+            // it restarted the camera animation from wherever the camera had got
+            // to. Over a long flight - Tashkent to wherever the user actually is -
+            // it never arrived and settled somewhere in between. One fix is all
+            // this needs; stopLocationUpdates() below was already saying so, but
+            // ran too late to stop the extra emissions.
+            val location = locationTrackerRepository.getCurrentLocation().first()
             stopLocationUpdates()
-            SharedPref.latitude = it.latitude.toString()
-            SharedPref.longitude = it.longitude.toString()
-            getLocationReverse(location = LatLng(it.latitude, it.longitude))
+            SharedPref.latitude = location.latitude.toString()
+            SharedPref.longitude = location.longitude.toString()
+            getLocationReverse(location = LatLng(location.latitude, location.longitude))
             _state.value = _state.value.copy(
-                latLng = LatLng(it.latitude, it.longitude),
+                latLng = LatLng(location.latitude, location.longitude),
                 // Recenter the map on the device location.
-                cameraTarget = LatLng(it.latitude, it.longitude),
+                cameraTarget = LatLng(location.latitude, location.longitude),
                 isLoading = false
             )
         }
