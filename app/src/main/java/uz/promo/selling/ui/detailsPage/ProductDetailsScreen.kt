@@ -480,7 +480,7 @@ fun ProductDetailsScreen(
                         modifier = Modifier,
                         hazeState = hazeState,
                         data = data,
-                        onCallClicked = { callTo(data.user.phoneNumber ?: "", context) },
+                        onCallClicked = { callTo(data.user?.phoneNumber ?: "", context) },
                         onMessageClicked = onMessageClicked
                     )
                 }
@@ -1076,8 +1076,9 @@ private fun SellerSection(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Message seller (hidden on your own listing)
-        if (data != null && data.user.id != SharedPref.userId) {
+        // Message seller. Hidden on your own listing, and on one with no owner
+        // at all - there is nobody to write to, and the server refuses it.
+        if (data?.user != null && data.user.id != SharedPref.userId) {
             ContactActionButton(
                 icon = Icons.AutoMirrored.Filled.Chat,
                 label = stringResource(R.string.message_seller),

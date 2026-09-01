@@ -13,7 +13,12 @@ data class PostDetailsData(
     val likes: Int,
     val longitude: Double,
     val title: String,
-    val user: User,
+    /**
+     * Null for a listing with no owner - imported posts, and anything whose
+     * account has gone. Declared non-null it compiled fine and crashed at
+     * runtime the moment one was opened.
+     */
+    val user: User? = null,
     val status: Int = 1,
     val viewCount: Int = 0,
     // Non-null only while a recent price reduction should be shown struck through.
