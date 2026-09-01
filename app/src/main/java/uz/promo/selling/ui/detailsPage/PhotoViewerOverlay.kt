@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -47,6 +48,12 @@ import kotlin.math.abs
 fun PhotoViewerOverlay(
     imagePaths: List<String>,
     initialPage: Int,
+    /**
+     * How far the carousel sat above the screen centre when the pull was
+     * released, in pixels. The viewer starts there and travels the rest of the
+     * way, so the photo continues the gesture instead of appearing in place.
+     */
+    startOffsetY: Float,
     onDismiss: () -> Unit
 ) {
     if (imagePaths.isEmpty()) return
@@ -59,6 +66,13 @@ fun PhotoViewerOverlay(
     val dragY = remember { Animatable(0f) }
     val dismissPx = with(LocalDensity.current) { 120.dp.toPx() }
 
+    // 0 = still at the carousel's released position, 1 = centred.
+    val enter = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        enter.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
+    }
+    val enterOffset = startOffsetY * (1f - enter.value)
+
     // 0 at rest, 1 once the drag has gone far enough that releasing dismisses.
     val progress = (abs(dragY.value) / dismissPx).coerceIn(0f, 1f)
 
@@ -67,7 +81,9 @@ fun PhotoViewerOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 1f - 0.45f * progress))
+            .background(
+                Color.Black.copy(alpha = (1f - 0.45f * progress) * enter.value)
+            )
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = {
@@ -99,7 +115,7 @@ fun PhotoViewerOverlay(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        translationY = dragY.value
+                        translationY = dragY.value + enterOffset
                         // Shrinking as it leaves reads as "putting it back",
                         // which is what releasing past the threshold does.
                         val shrink = 1f - 0.18f * progress
@@ -111,6 +127,7 @@ fun PhotoViewerOverlay(
 
         IconButton(
             onClick = onDismiss,
+            enabled = enter.value > 0.5f,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .statusBarsPadding()

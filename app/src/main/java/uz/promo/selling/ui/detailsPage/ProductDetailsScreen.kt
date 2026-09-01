@@ -1,5 +1,9 @@
 package uz.promo.selling.ui.detailsPage
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -245,6 +249,13 @@ fun ProductDetailsScreen(
             data?.images.orEmpty().mapNotNull { it.imagePath }
         }
         var viewerPage by remember { mutableStateOf<Int?>(null) }
+        // Where the carousel actually is on screen, so the viewer can pick the
+        // gesture up from there rather than fading in centred.
+        var heroCenterY by remember { mutableFloatStateOf(0f) }
+        var viewerStartOffsetY by remember { mutableFloatStateOf(0f) }
+        val screenCenterY = with(LocalDensity.current) {
+            LocalConfiguration.current.screenHeightDp.dp.toPx() / 2f
+        }
 
         // Over-scroll at the very top opens the photos. The pull is scrubbed:
         // the hero grows with the finger and shrinks back if you ease off, so
@@ -286,9 +297,15 @@ fun ProductDetailsScreen(
 
                 override suspend fun onPreFling(available: Velocity): Velocity {
                     if (pull.value <= 0f) return Velocity.Zero
-                    val open = pull.value >= pullTriggerPx
-                    pull.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-                    if (open) viewerPage = pagerState.currentPage
+                    if (pull.value >= pullTriggerPx) {
+                        // Hand straight over: the viewer continues from where
+                        // the carousel is now. Springing the hero back first
+                        // made the photo appear in the centre out of nowhere.
+                        viewerStartOffsetY = heroCenterY - screenCenterY
+                        viewerPage = pagerState.currentPage
+                    } else {
+                        pull.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                    }
                     return Velocity.Zero
                 }
             }
@@ -323,12 +340,15 @@ fun ProductDetailsScreen(
                             // grew. Lift it only while the pull is active, so
                             // the layering is unchanged at rest.
                             .zIndex(if (pull.value > 0f) 1f else 0f)
+                            // Travel only, no scale: the carousel keeps its
+                            // size and simply moves toward the centre.
                             .graphicsLayer {
                                 translationY = pull.value
-                                val grow = 1f + 0.12f * pullProgress
-                                scaleX = grow
-                                scaleY = grow
+                                // Hidden once the viewer has taken over, so the
+                                // photo is not drawn twice mid-handoff.
+                                alpha = if (viewerPage != null) 0f else 1f
                             }
+                            .onGloballyPositioned { heroCenterY = it.boundsInRoot().center.y }
                             .clip(
                                 RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
                             )
@@ -492,7 +512,17 @@ fun ProductDetailsScreen(
                 PhotoViewerOverlay(
                     imagePaths = imagePaths,
                     initialPage = page,
-                    onDismiss = { viewerPage = null }
+                    startOffsetY = viewerStartOffsetY,
+                    onDismiss = {
+                        viewerPage = null
+                        // The hero was left where the gesture ended; settle it.
+                        scope.launch {
+                            pull.animateTo(
+                                0f,
+                                spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+                            )
+                        }
+                    }
                 )
             }
         }
