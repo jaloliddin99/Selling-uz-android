@@ -1,5 +1,9 @@
 package uz.promo.selling.ui.map
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -98,6 +102,9 @@ fun MapsScreen(
         mutableStateOf(false)
     }
 
+    /** Device located, but outside the area listings may be placed in. */
+    var outsideServiceArea by remember { mutableStateOf(false) }
+
     // Opening the picker parked on Tashkent is wrong for everyone outside it:
     // SharedPref.latitude defaults to the city centre until a fix has ever been
     // taken. When permission and GPS are already granted, centre on the device
@@ -154,6 +161,18 @@ fun MapsScreen(
 
     LaunchedEffect(key1 = state.cameraTarget) {
         val target = state.cameraTarget ?: return@LaunchedEffect
+        // The camera is fenced to Uzbekistan, so a device outside it cannot be
+        // shown: Maps clamps to the nearest edge and drops the pin in a corner
+        // of Kazakhstan while the address still reads the real one. Leave the
+        // map where it is and say why, rather than moving somewhere wrong.
+        // Selling from abroad is legitimate - the listing is here even when the
+        // seller is not - so this explains, it does not block.
+        if (!UZBEKISTAN_BOUNDS.contains(target)) {
+            outsideServiceArea = true
+            viewModel.consumeCameraTarget()
+            return@LaunchedEffect
+        }
+        outsideServiceArea = false
         suppressNextIdleGeocode = true
         cameraPositionState.animate(
             update = CameraUpdateFactory.newCameraPosition(
@@ -227,6 +246,22 @@ fun MapsScreen(
                 searchQuery = searchTextListener,
                 onFilterClicked = {}
             )
+
+            // A quiet note, not a dialog: nothing is wrong, the map simply has
+            // nowhere valid to jump to. Pick or search the spot instead.
+            if (outsideServiceArea) {
+                Spacer(modifier = Modifier.height(MaterialTheme.spacing.dimen8Dp))
+                Text(
+                    text = stringResource(R.string.map_outside_service_area),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.dimen12Dp))
             DisplayLocations(featureMember = state.featureMember, onItemClick = { featureMember ->

@@ -444,4 +444,5 @@
     <string name="delete_account_pending_body">Soʻrovingiz koʻrib chiqilmoqda. Uni bekor qilib, hisobingizni saqlab qolishingiz mumkin.</string>
     <string name="delete_account_withdraw">Soʻrovni bekor qilish</string>
     <string name="delete_account_withdrawn">Soʻrov bekor qilindi. Hisobingiz saqlanib qoldi.</string>
+    <string name="map_outside_service_area">Siz Oʻzbekistondan tashqaridasiz shekilli, shuning uchun xarita sizga koʻchmadi. Eʼlonlar faqat Oʻzbekistonda joylashtiriladi — manzilni qidiring yoki xaritani suring.</string>
 </resources>

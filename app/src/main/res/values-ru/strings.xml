@@ -443,4 +443,5 @@
     <string name="delete_account_pending_body">Ваш запрос ожидает рассмотрения. Вы можете отозвать его и сохранить аккаунт.</string>
     <string name="delete_account_withdraw">Отозвать запрос</string>
     <string name="delete_account_withdrawn">Запрос отозван. Аккаунт сохранён.</string>
+    <string name="map_outside_service_area">Похоже, вы за пределами Узбекистана, поэтому карта не переместилась к вам. Объявления размещаются только в Узбекистане — найдите адрес или передвиньте карту.</string>
 </resources>

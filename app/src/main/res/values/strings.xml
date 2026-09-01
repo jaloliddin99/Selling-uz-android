@@ -442,4 +442,5 @@
     <string name="delete_account_pending_body">Your account is waiting to be reviewed. You can withdraw the request and keep your account.</string>
     <string name="delete_account_withdraw">Withdraw request</string>
     <string name="delete_account_withdrawn">Request withdrawn. Your account stays.</string>
+    <string name="map_outside_service_area">You seem to be outside Uzbekistan, so the map could not jump to you. Listings must be placed in Uzbekistan — search for the address or drag the map to the right spot.</string>
 </resources>
