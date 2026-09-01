@@ -349,7 +349,13 @@ fun SearchScreen(
     }
 
     val hasSearched = searchResultViewModel.hasSearched
-    val isLoading = hasSearched && pagingItems.loadState.refresh is LoadState.Loading
+    // Arriving from a category tap, the whole category tree has to be fetched
+    // before the leaves are known and the search can even start. hasSearched is
+    // false for that whole second or two, which left the screen showing the
+    // recommendations underneath as though nothing had been tapped.
+    val resolvingPreselect = preselectParentCategoryId != null && !parentPreselectApplied.value
+    val isLoading = resolvingPreselect ||
+            (hasSearched && pagingItems.loadState.refresh is LoadState.Loading)
     val isAppending = pagingItems.loadState.append is LoadState.Loading
     val isEmpty = hasSearched && pagingItems.itemCount == 0 && !isLoading
 
@@ -594,12 +600,14 @@ fun SearchScreen(
                             }
                         }
                     }
-                } else if (!hasSearched) {
-                    // Still loading suggestions or haven't fetched yet
                 } else if (isLoading && pagingItems.itemCount == 0) {
+                    // Before the !hasSearched branch: a preselected category is
+                    // loading even though no search has been issued yet.
                     ShimmerProductGrid(
                         modifier = modifier
                     )
+                } else if (!hasSearched) {
+                    // Still loading suggestions or haven't fetched yet
                 } else {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
