@@ -1,5 +1,6 @@
 package uz.promo.selling.ui.map
 
+import androidx.compose.ui.draw.clip
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -91,9 +92,21 @@ fun SelectRadiusMapScreen(
     }
 
 
-    // Update marker when user location arrives
+    /** Device located, but outside the area the map is fenced to. */
+    var outsideServiceArea by remember { mutableStateOf(false) }
+
+    // Update marker when user location arrives. A device outside the fence is
+    // ignored: the camera would clamp to the nearest edge and drop the marker
+    // in a corner of Kazakhstan, which is worse than not moving at all.
     LaunchedEffect(state.latLng) {
-        state.latLng?.let { markerPosition = it }
+        state.latLng?.let {
+            if (UZBEKISTAN_BOUNDS.contains(it)) {
+                markerPosition = it
+                outsideServiceArea = false
+            } else {
+                outsideServiceArea = true
+            }
+        }
     }
 
     // Update marker only when user picks a search result (not from reverse geocode)
@@ -228,6 +241,20 @@ fun SelectRadiusMapScreen(
                     fontWeight = FontWeight.Medium,
                     fontFamily = robotoFontFamily,
                     fontSize = 12.sp
+                )
+            }
+
+            if (outsideServiceArea) {
+                Spacer(modifier = Modifier.height(MaterialTheme.spacing.dimen8Dp))
+                Text(
+                    text = stringResource(R.string.map_outside_service_area),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 )
             }
 
