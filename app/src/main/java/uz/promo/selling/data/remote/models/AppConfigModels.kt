@@ -2,6 +2,13 @@ package uz.promo.selling.data.remote.models
 
 import androidx.annotation.Keep
 
+/** Whether this number can be reached over Telegram, and whether the feature is on. */
+@Keep
+data class PhoneVerifyAbility(
+    val enabled: Boolean = false,
+    val canVerify: Boolean = false
+)
+
 /** Whether the caller has a deletion request awaiting review. */
 @Keep
 data class AccountDeletionStatus(

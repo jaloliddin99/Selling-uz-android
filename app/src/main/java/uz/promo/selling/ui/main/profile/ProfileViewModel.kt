@@ -45,10 +45,30 @@ class ProfileViewModel @Inject constructor(
     var deletionPending by mutableStateOf(false)
         private set
 
+    /**
+     * The standing offer to prove the account's number, as opposed to the
+     * prompt the create-post flow raises. Same states, same calls.
+     */
+    val phone by lazy {
+        uz.promo.selling.ui.phone.PhoneVerification(apiInterface, application, viewModelScope)
+    }
+
+    /**
+     * True once the server says the number is proved. Read from the profile
+     * response, then kept in step with a verification done on this screen.
+     */
+    var phoneVerified by mutableStateOf(false)
+        private set
+
+    /** Decides whether the profile even offers the row. */
+    fun refreshPhoneAbility() {
+        viewModelScope.launch { phone.refreshAbility() }
+    }
+
     fun refreshDeletionRequest() {
         viewModelScope.launch {
             runCatching {
-                apiInterface.getAccountDeletionRequest("Bearer " + SharedPref.deviceToken)
+                apiInterface.getAccountDeletionRequest(SharedPref.deviceToken)
             }.getOrNull()?.let { response ->
                 deletionPending = response.data.pending
             }
@@ -58,7 +78,7 @@ class ProfileViewModel @Inject constructor(
     fun requestAccountDeletion(onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val ok = runCatching {
-                apiInterface.requestAccountDeletion("Bearer " + SharedPref.deviceToken)
+                apiInterface.requestAccountDeletion(SharedPref.deviceToken)
             }.getOrNull()?.success == true
             if (ok) deletionPending = true
             onDone(ok)
@@ -68,7 +88,7 @@ class ProfileViewModel @Inject constructor(
     fun withdrawAccountDeletion(onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val ok = runCatching {
-                apiInterface.withdrawAccountDeletion("Bearer " + SharedPref.deviceToken)
+                apiInterface.withdrawAccountDeletion(SharedPref.deviceToken)
             }.getOrNull()?.success == true
             if (ok) deletionPending = false
             onDone(ok)
@@ -112,6 +132,11 @@ class ProfileViewModel @Inject constructor(
             when (result) {
                 is Resource.Success -> {
                     SharedPref.userId = result.data?.data?.id ?: -1
+                    // Cached so the verification sheet at post creation opens
+                    // pre-filled instead of asking for a number the account
+                    // already has.
+                    SharedPref.phoneNumber = result.data?.data?.phoneNumber.orEmpty()
+                    phoneVerified = result.data?.data?.phoneVerified == true
                     _state.value = GetProfileState(getProfile = result.data?.data)
                 }
 

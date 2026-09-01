@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import uz.promo.selling.R
+import uz.promo.selling.ui.phone.PhoneVerifySheet
+import uz.promo.selling.utils.SharedPref
 import uz.promo.selling.data.remote.models.category.CategoryItem
 import uz.promo.selling.data.remote.models.post.PostParamDTO
 import uz.promo.selling.data.remote.models.post.PostValueDTO
@@ -75,6 +77,13 @@ fun AddProductRoute(
     }
 
     LaunchedEffect(Unit) { addProductViewModel.loadFeatureFlags() }
+
+    // Offered the moment the seller commits to writing a listing, not at sign-up:
+    // it is the point where a reachable number starts to matter to someone else.
+    // Editing skips it - that post already carries whatever badge it has.
+    LaunchedEffect(mode) {
+        if (mode != null && editInit == null) addProductViewModel.phone.offerOnce()
+    }
 
     // Nav results win when present (the user picked a new category/location),
     // otherwise fall back to the post's current values.
@@ -152,6 +161,20 @@ fun AddProductRoute(
                 editInit = editInit
             )
         }
+    }
+
+    val phone = addProductViewModel.phone
+    if (phone.sheetVisible) {
+        PhoneVerifySheet(
+            initialPhone = SharedPref.phoneNumber,
+            isSending = phone.sending,
+            isVerifying = phone.verifying,
+            codeSent = phone.codeSent,
+            error = phone.error,
+            onSendCode = phone::sendCode,
+            onVerify = { phone.verify(it) },
+            onDismiss = phone::dismiss
+        )
     }
 }
 

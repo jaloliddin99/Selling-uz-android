@@ -12,4 +12,6 @@ data class User(
     // included promote credits. isPremium is derived client-side.
     val premiumUntil: String? = null,
     val boostCredits: Int = 0,
+    /** The number was proved over Telegram; hides the profile's verify row. */
+    val phoneVerified: Boolean = false,
 )

@@ -443,4 +443,16 @@
     <string name="delete_account_withdraw">Withdraw request</string>
     <string name="delete_account_withdrawn">Request withdrawn. Your account stays.</string>
     <string name="map_outside_service_area">You seem to be outside Uzbekistan, so the map could not jump to you. Listings must be placed in Uzbekistan — search for the address or drag the map to the right spot.</string>
+    <string name="phone_verified">Verified number</string>
+    <string name="phone_verify_title">Is this your number?</string>
+    <string name="phone_verify_body">Verify it over Telegram and buyers will see a verified badge on your listings. You can post either way — unverified numbers simply show no badge.</string>
+    <string name="phone_verify_action">Verify with Telegram</string>
+    <string name="phone_verify_skip">Not now</string>
+    <string name="phone_verify_hint">Enter your phone number</string>
+    <string name="phone_code_title">Enter the code</string>
+    <string name="phone_code_body">We sent a 6-digit code to your Telegram.</string>
+    <string name="phone_code_confirm">Confirm</string>
+    <string name="phone_verified_done">Your number is verified</string>
+    <string name="phone_verify_profile">Verify phone number</string>
+    <string name="phone_verify_failed">Could not verify right now. You can still post.</string>
 </resources>

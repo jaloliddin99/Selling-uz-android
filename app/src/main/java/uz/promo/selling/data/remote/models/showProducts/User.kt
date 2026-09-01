@@ -7,5 +7,7 @@ data class User(
     val phoneNumber: String,
     val profileUrl: String,
     /** Active premium membership — shows the badge next to the seller name. */
-    val premium: Boolean = false
+    val premium: Boolean = false,
+    /** The number was proved over Telegram; shows a check beside it. */
+    val phoneVerified: Boolean = false
 )

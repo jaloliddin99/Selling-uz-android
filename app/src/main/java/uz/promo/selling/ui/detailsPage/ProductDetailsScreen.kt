@@ -1,5 +1,6 @@
 package uz.promo.selling.ui.detailsPage
 
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
@@ -1065,12 +1066,27 @@ private fun SellerSection(
                         }
                     }
                 }
-                Text(
-                    text = data?.user?.phoneNumber ?: "",
-                    fontFamily = robotoFontFamily,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
+                // The badge lives on the number itself, because that is the
+                // claim it backs - and it is the only reason a seller bothers.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (data?.user?.phoneVerified == true) {
+                        Icon(
+                            imageVector = Icons.Filled.Verified,
+                            contentDescription = stringResource(R.string.phone_verified),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(14.dp)
+                                .padding(end = 0.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Text(
+                        text = data?.user?.phoneNumber ?: "",
+                        fontFamily = robotoFontFamily,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                }
             }
         }
 

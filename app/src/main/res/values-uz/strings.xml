@@ -445,4 +445,16 @@
     <string name="delete_account_withdraw">Soʻrovni bekor qilish</string>
     <string name="delete_account_withdrawn">Soʻrov bekor qilindi. Hisobingiz saqlanib qoldi.</string>
     <string name="map_outside_service_area">Siz Oʻzbekistondan tashqaridasiz shekilli, shuning uchun xarita sizga koʻchmadi. Eʼlonlar faqat Oʻzbekistonda joylashtiriladi — manzilni qidiring yoki xaritani suring.</string>
+    <string name="phone_verified">Tasdiqlangan raqam</string>
+    <string name="phone_verify_title">Bu sizning raqamingizmi?</string>
+    <string name="phone_verify_body">Telegram orqali tasdiqlang — xaridorlar eʼlonlaringizda tasdiq belgisini koʻradi. Tasdiqlamasangiz ham eʼlon joylashingiz mumkin, shunchaki belgi boʻlmaydi.</string>
+    <string name="phone_verify_action">Telegram orqali tasdiqlash</string>
+    <string name="phone_verify_skip">Hozir emas</string>
+    <string name="phone_verify_hint">Telefon raqamingizni kiriting</string>
+    <string name="phone_code_title">Kodni kiriting</string>
+    <string name="phone_code_body">Telegramingizga 6 xonali kod yubordik.</string>
+    <string name="phone_code_confirm">Tasdiqlash</string>
+    <string name="phone_verified_done">Raqamingiz tasdiqlandi</string>
+    <string name="phone_verify_profile">Telefon raqamini tasdiqlash</string>
+    <string name="phone_verify_failed">Hozir tasdiqlab boʻlmadi. Eʼlon joylashda davom etishingiz mumkin.</string>
 </resources>

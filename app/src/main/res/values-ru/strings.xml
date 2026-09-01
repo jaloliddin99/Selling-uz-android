@@ -444,4 +444,16 @@
     <string name="delete_account_withdraw">Отозвать запрос</string>
     <string name="delete_account_withdrawn">Запрос отозван. Аккаунт сохранён.</string>
     <string name="map_outside_service_area">Похоже, вы за пределами Узбекистана, поэтому карта не переместилась к вам. Объявления размещаются только в Узбекистане — найдите адрес или передвиньте карту.</string>
+    <string name="phone_verified">Номер подтверждён</string>
+    <string name="phone_verify_title">Это ваш номер?</string>
+    <string name="phone_verify_body">Подтвердите его через Telegram, и покупатели увидят значок на ваших объявлениях. Публиковать можно в любом случае — без подтверждения просто не будет значка.</string>
+    <string name="phone_verify_action">Подтвердить через Telegram</string>
+    <string name="phone_verify_skip">Не сейчас</string>
+    <string name="phone_verify_hint">Введите номер телефона</string>
+    <string name="phone_code_title">Введите код</string>
+    <string name="phone_code_body">Мы отправили 6-значный код в ваш Telegram.</string>
+    <string name="phone_code_confirm">Подтвердить</string>
+    <string name="phone_verified_done">Ваш номер подтверждён</string>
+    <string name="phone_verify_profile">Подтвердить номер телефона</string>
+    <string name="phone_verify_failed">Не удалось подтвердить. Вы всё равно можете опубликовать объявление.</string>
 </resources>

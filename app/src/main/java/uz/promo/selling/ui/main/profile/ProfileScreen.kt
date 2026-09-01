@@ -4,6 +4,7 @@ import androidx.compose.material3.TextButton
 import android.widget.Toast
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.VerifiedUser
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,6 +109,7 @@ import uz.promo.selling.utils.ComposeFileProvider
 import uz.promo.selling.utils.FreeLoading
 import uz.promo.selling.utils.LocaleManager
 import uz.promo.selling.utils.SharedPref
+import uz.promo.selling.ui.phone.PhoneVerifySheet
 import uz.promo.selling.utils.appLanguageName
 import uz.promo.selling.utils.appLanguageNameRes
 import uz.promo.selling.utils.reverseAppLanguageName
@@ -659,7 +661,10 @@ fun LogOut(
     var showBottomSheet by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.refreshDeletionRequest() }
+    LaunchedEffect(Unit) {
+        viewModel.refreshDeletionRequest()
+        viewModel.refreshPhoneAbility()
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -688,6 +693,24 @@ fun LogOut(
                 .clip(CircleShape),
             thickness = 0.5.dp
         )
+        // Only while there is something to gain: hidden once the number is
+        // proved, and hidden when Telegram cannot reach it, so the row never
+        // opens a sheet that has to fail.
+        if (!viewModel.phoneVerified && !viewModel.phone.verified &&
+            viewModel.phone.available == true
+        ) {
+            ProfileColumnItem(
+                imageVector = Icons.Filled.VerifiedUser,
+                title = stringResource(id = R.string.phone_verify_profile),
+                onItemClicked = { viewModel.phone.open() }
+            )
+            Divider(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .clip(CircleShape),
+                thickness = 0.5.dp
+            )
+        }
         // Required by both stores. Nothing is erased on tap: the request is
         // reviewed first, and the account keeps working until it is approved.
         ProfileColumnItem(
@@ -699,6 +722,27 @@ fun LogOut(
             onItemClicked = { showDeleteAccountDialog = true }
         )
 
+    }
+
+    val phone = viewModel.phone
+    if (phone.sheetVisible) {
+        val ctx = context
+        PhoneVerifySheet(
+            initialPhone = SharedPref.phoneNumber,
+            isSending = phone.sending,
+            isVerifying = phone.verifying,
+            codeSent = phone.codeSent,
+            error = phone.error,
+            onSendCode = phone::sendCode,
+            onVerify = {
+                phone.verify(it) {
+                    Toast.makeText(
+                        ctx, ctx.getString(R.string.phone_verified_done), Toast.LENGTH_LONG
+                    ).show()
+                }
+            },
+            onDismiss = phone::dismiss
+        )
     }
 
     if (showDeleteAccountDialog) {

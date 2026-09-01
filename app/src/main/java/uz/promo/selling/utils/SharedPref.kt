@@ -24,6 +24,9 @@ object SharedPref: KotprefModel() {
 
     var userId by intPref(-1)
 
+    /** Pre-fills the phone-verification sheet; blank for Google/Apple sign-ups. */
+    var phoneNumber by stringPref("")
+
     var permissionCounter by intPref(0)
 
     var fcmToken by stringPref()

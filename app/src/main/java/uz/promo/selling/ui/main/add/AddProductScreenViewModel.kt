@@ -402,6 +402,14 @@ class AddProductScreenViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The Telegram check, offered when the seller starts a listing. Never a
+     * gate: dismissing it publishes with the number unverified.
+     */
+    val phone by lazy {
+        uz.promo.selling.ui.phone.PhoneVerification(apiInterface, application, viewModelScope)
+    }
+
     /** Closes the Premium upsell without retrying. */
     fun dismissAiLimit() {
         _state.value = _state.value.copy(aiLimitReached = false, error = "")

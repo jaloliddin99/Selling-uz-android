@@ -149,6 +149,28 @@ interface ApiInterface {
         @Query("lang") language: String,
     ): Category
 
+    /** Can this number be reached over Telegram? Cheap; nothing is sent. */
+    @GET("account/phone/can-verify")
+    suspend fun canVerifyPhone(
+        @Header("Authorization") token: String,
+        @Query("phoneNumber") phoneNumber: String,
+        @Query("lang") lang: String = SharedPref.language
+    ): GenericModel<uz.promo.selling.data.remote.models.PhoneVerifyAbility>
+
+    @POST("account/phone/send-code")
+    suspend fun sendPhoneCode(
+        @Header("Authorization") token: String,
+        @Body body: Map<String, String>,
+        @Query("lang") lang: String = SharedPref.language
+    ): uz.promo.selling.data.remote.models.ModelSuccess
+
+    @POST("account/phone/verify")
+    suspend fun verifyPhoneCode(
+        @Header("Authorization") token: String,
+        @Body body: Map<String, Int>,
+        @Query("lang") lang: String = SharedPref.language
+    ): uz.promo.selling.data.remote.models.ModelSuccess
+
     @GET("account/deletion-request")
     suspend fun getAccountDeletionRequest(
         @Header("Authorization") token: String
