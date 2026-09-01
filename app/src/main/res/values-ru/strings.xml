@@ -425,4 +425,10 @@
     <string name="chat_post_deleted">Объявление удалено</string>
     <string name="chat_post_sold">Объявление продано</string>
     <string name="chat_sold_note">Объявление продано — чат закрыт</string>
+    <string name="update_available_title">Доступно обновление</string>
+    <string name="update_available_body">В Google Play вышла новая версия Selling.uz с исправлениями и новыми возможностями.</string>
+    <string name="update_required_title">Требуется обновление</string>
+    <string name="update_required_body">Эта версия больше не поддерживается. Обновите приложение, чтобы продолжить.</string>
+    <string name="update_action">Обновить</string>
+    <string name="update_later">Позже</string>
 </resources>

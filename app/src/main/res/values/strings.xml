@@ -424,4 +424,10 @@
     <string name="chat_post_deleted">Listing deleted</string>
     <string name="chat_post_sold">Listing sold</string>
     <string name="chat_sold_note">This listing is sold - the chat is closed</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">A newer version of Selling.uz is on Google Play, with the latest fixes and features.</string>
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_body">This version is no longer supported. Update to keep using Selling.uz.</string>
+    <string name="update_action">Update</string>
+    <string name="update_later">Later</string>
 </resources>

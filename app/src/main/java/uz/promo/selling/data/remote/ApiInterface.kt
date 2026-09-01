@@ -149,6 +149,10 @@ interface ApiInterface {
         @Query("lang") language: String,
     ): Category
 
+    /** Public: feature flags + store version thresholds. No auth, read at launch. */
+    @GET("config")
+    suspend fun getAppConfig(): uz.promo.selling.data.remote.models.AppConfigEnvelope
+
     @GET("categories/parents")
     suspend fun getAllParentCategories(
         @Query("lang") language: String,

@@ -1,5 +1,7 @@
 package uz.promo.selling.ui
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -449,6 +451,29 @@ fun NavigationGraph(
 ) {
     val navController = appState.navController
     val homeViewModel: HomeViewModel = hiltViewModel()
+
+    // Checked once per process, over the whole graph so a mandatory prompt
+    // cannot be walked around by navigating elsewhere.
+    val updateViewModel: uz.promo.selling.ui.update.AppUpdateViewModel = hiltViewModel()
+    val updateState by updateViewModel.state.collectAsState()
+    val updateContext = LocalContext.current
+    LaunchedEffect(Unit) { updateViewModel.checkOnce() }
+    updateState?.let { update ->
+        uz.promo.selling.ui.update.AppUpdateDialog(
+            state = update,
+            onUpdate = { url ->
+                runCatching {
+                    updateContext.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(url)
+                        )
+                    )
+                }
+            },
+            onDismiss = { updateViewModel.dismiss() }
+        )
+    }
 
     SharedTransitionLayout {
         NavHost(

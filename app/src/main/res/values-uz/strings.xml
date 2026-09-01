@@ -426,4 +426,10 @@
     <string name="chat_post_deleted">Eʼlon oʻchirilgan</string>
     <string name="chat_post_sold">Eʼlon sotilgan</string>
     <string name="chat_sold_note">Eʼlon sotilgan — suhbat yopilgan</string>
+    <string name="update_available_title">Yangilanish mavjud</string>
+    <string name="update_available_body">Google Play’da Selling.uz’ning yangi versiyasi chiqdi — tuzatishlar va yangi imkoniyatlar bilan.</string>
+    <string name="update_required_title">Yangilash talab qilinadi</string>
+    <string name="update_required_body">Bu versiya endi qoʻllab-quvvatlanmaydi. Davom etish uchun ilovani yangilang.</string>
+    <string name="update_action">Yangilash</string>
+    <string name="update_later">Keyinroq</string>
 </resources>
