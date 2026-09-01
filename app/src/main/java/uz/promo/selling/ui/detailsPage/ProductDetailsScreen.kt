@@ -1,5 +1,15 @@
 package uz.promo.selling.ui.detailsPage
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.launch
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
@@ -229,6 +239,60 @@ fun ProductDetailsScreen(
         // Backdrop for the glass toolbar buttons and floating bottom bars.
         val hazeState = remember { HazeState() }
         val listState = rememberLazyListState()
+
+        val imagePaths = remember(data?.images) {
+            data?.images.orEmpty().mapNotNull { it.imagePath }
+        }
+        var viewerPage by remember { mutableStateOf<Int?>(null) }
+
+        // Over-scroll at the very top opens the photos. The pull is scrubbed:
+        // the hero grows with the finger and shrinks back if you ease off, so
+        // nothing fires mid-drag. Release springs to whichever end is nearer.
+        val scope = rememberCoroutineScope()
+        val pull = remember { Animatable(0f) }
+        val pullTriggerPx = with(LocalDensity.current) { 120.dp.toPx() }
+        val pullProgress = (pull.value / pullTriggerPx).coerceIn(0f, 1f)
+
+        val atTop = listState.firstVisibleItemIndex == 0 &&
+                listState.firstVisibleItemScrollOffset == 0
+
+        val pullConnection = remember(pullTriggerPx, imagePaths) {
+            object : NestedScrollConnection {
+                // Swallow the upward drag that unwinds an active pull before the
+                // list gets it, so the photo shrinks instead of the page moving.
+                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    if (pull.value > 0f && available.y < 0) {
+                        val used = minOf(pull.value, -available.y)
+                        scope.launch { pull.snapTo(pull.value - used) }
+                        return Offset(0f, -used)
+                    }
+                    return Offset.Zero
+                }
+
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource
+                ): Offset {
+                    if (imagePaths.isEmpty()) return Offset.Zero
+                    if (source == NestedScrollSource.UserInput && available.y > 0 && atTop) {
+                        // Damped: the pull should feel like resistance, not a drag.
+                        scope.launch { pull.snapTo(pull.value + available.y * 0.5f) }
+                        return Offset(0f, available.y)
+                    }
+                    return Offset.Zero
+                }
+
+                override suspend fun onPreFling(available: Velocity): Velocity {
+                    if (pull.value <= 0f) return Velocity.Zero
+                    val open = pull.value >= pullTriggerPx
+                    pull.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                    if (open) viewerPage = pagerState.currentPage
+                    return Velocity.Zero
+                }
+            }
+        }
+
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -238,6 +302,7 @@ fun ProductDetailsScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(pullConnection)
                     .hazeSource(state = hazeState),
                 // Content scrolls under the floating action bar; keep the tail reachable.
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 108.dp)
@@ -251,11 +316,20 @@ fun ProductDetailsScreen(
                         )
                     ) {
                         Box(
-                            modifier = Modifier.graphicsLayer {
-                                val scrolled = if (listState.firstVisibleItemIndex == 0)
-                                    listState.firstVisibleItemScrollOffset.toFloat() else 0f
-                                translationY = scrolled * 0.5f
-                            }
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    val scrolled = if (listState.firstVisibleItemIndex == 0)
+                                        listState.firstVisibleItemScrollOffset.toFloat() else 0f
+                                    translationY = scrolled * 0.5f + pull.value
+                                    val grow = 1f + 0.12f * pullProgress
+                                    scaleX = grow
+                                    scaleY = grow
+                                }
+                                .clickable(
+                                    enabled = imagePaths.isNotEmpty(),
+                                    indication = null,
+                                    interactionSource = remember { MutableInteractionSource() }
+                                ) { viewerPage = pagerState.currentPage }
                         ) {
                             ImagePager(state, pagerState, imageSharedModifier)
                         }
@@ -396,6 +470,15 @@ fun ProductDetailsScreen(
                 },
                 data = data
             )
+
+            // Above the toolbar: opening the photos should cover the chrome too.
+            viewerPage?.let { page ->
+                PhotoViewerOverlay(
+                    imagePaths = imagePaths,
+                    initialPage = page,
+                    onDismiss = { viewerPage = null }
+                )
+            }
         }
     }
 
