@@ -424,4 +424,5 @@
     <string name="chat_list_blocked">Заблокирован</string>
     <string name="chat_post_deleted">Объявление удалено</string>
     <string name="chat_post_sold">Объявление продано</string>
+    <string name="chat_sold_note">Объявление продано — чат закрыт</string>
 </resources>

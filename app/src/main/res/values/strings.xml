@@ -423,4 +423,5 @@
     <string name="chat_list_blocked">Blocked</string>
     <string name="chat_post_deleted">Listing deleted</string>
     <string name="chat_post_sold">Listing sold</string>
+    <string name="chat_sold_note">This listing is sold - the chat is closed</string>
 </resources>

@@ -425,4 +425,5 @@
     <string name="chat_list_blocked">Bloklangan</string>
     <string name="chat_post_deleted">Eʼlon oʻchirilgan</string>
     <string name="chat_post_sold">Eʼlon sotilgan</string>
+    <string name="chat_sold_note">Eʼlon sotilgan — suhbat yopilgan</string>
 </resources>

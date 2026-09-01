@@ -462,6 +462,13 @@ private fun ChatDetailScreen(
                 Box(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
                     BlockedBar(onUnblock = onUnblockRequest)
                 }
+            } else if (state.conversation?.postSold == true) {
+                // The server refuses sends on a sold listing, so offering an
+                // input that always fails would just cost the user their typed
+                // message. Same treatment as a blocked thread: say why instead.
+                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
+                    ClosedThreadBar(stringResource(R.string.chat_sold_note))
+                }
             } else {
                 MessageInput(
                     text = text,
@@ -655,6 +662,27 @@ private fun MessageBubble(
                     )
                 }
             }
+        }
+    }
+}
+
+/** Explains why a thread takes no more messages, in place of the input. */
+@Composable
+private fun ClosedThreadBar(note: String) {
+    Surface(tonalElevation = 2.dp, color = MaterialTheme.colorScheme.surface) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = note,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
