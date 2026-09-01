@@ -310,26 +310,35 @@ fun ProductDetailsScreen(
                 // Hero image — rounded sheet edge + parallax: the photo scrolls at
                 // half speed behind the content, like a depth layer.
                 item(key = "image_pager") {
+                    // The pull transforms the OUTER box - the whole carousel,
+                    // rounded edge and all, travels together. Putting it on the
+                    // inner box left the image sliding out from under a
+                    // stationary container that then clipped it.
                     Box(
-                        modifier = Modifier.clip(
-                            RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-                        )
+                        modifier = Modifier
+                            .graphicsLayer {
+                                translationY = pull.value
+                                val grow = 1f + 0.12f * pullProgress
+                                scaleX = grow
+                                scaleY = grow
+                            }
+                            .clip(
+                                RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+                            )
+                            .clickable(
+                                enabled = imagePaths.isNotEmpty(),
+                                indication = null,
+                                interactionSource = remember { MutableInteractionSource() }
+                            ) { viewerPage = pagerState.currentPage }
                     ) {
                         Box(
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    val scrolled = if (listState.firstVisibleItemIndex == 0)
-                                        listState.firstVisibleItemScrollOffset.toFloat() else 0f
-                                    translationY = scrolled * 0.5f + pull.value
-                                    val grow = 1f + 0.12f * pullProgress
-                                    scaleX = grow
-                                    scaleY = grow
-                                }
-                                .clickable(
-                                    enabled = imagePaths.isNotEmpty(),
-                                    indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
-                                ) { viewerPage = pagerState.currentPage }
+                            // Parallax stays on the image: it scrolls at half
+                            // speed behind the container during a normal scroll.
+                            modifier = Modifier.graphicsLayer {
+                                val scrolled = if (listState.firstVisibleItemIndex == 0)
+                                    listState.firstVisibleItemScrollOffset.toFloat() else 0f
+                                translationY = scrolled * 0.5f
+                            }
                         ) {
                             ImagePager(state, pagerState, imageSharedModifier)
                         }
