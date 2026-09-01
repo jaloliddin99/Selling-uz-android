@@ -74,6 +74,8 @@ fun AddProductRoute(
         editInit?.let { addProductViewModel.seedFromEdit(it) }
     }
 
+    LaunchedEffect(Unit) { addProductViewModel.loadFeatureFlags() }
+
     // Nav results win when present (the user picked a new category/location),
     // otherwise fall back to the post's current values.
     val effectiveItem = item ?: editInit?.category
@@ -404,6 +406,9 @@ fun AddProductScreen(
                         },
                         categoryParams = state.categoryDetail?.parameters,
                         dynamicViewData = dynamicViewData,
+                        negotiableEnabled = viewModel.negotiableEnabled,
+                        negotiable = viewModel.negotiable,
+                        onNegotiableChange = viewModel::onNegotiableChange,
                         onDynamicViewDataChanged = { dynamicViewData = it }
                     )
                 }

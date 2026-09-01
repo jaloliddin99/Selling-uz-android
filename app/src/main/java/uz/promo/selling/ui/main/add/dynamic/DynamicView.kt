@@ -20,6 +20,9 @@ fun DynamicView(
     list: List<Parameter>,
     localParams: Map<String, DynamicViewData>,
     onSuggestPrice: ((currency: String, onResult: (PriceSuggestionDTO?) -> Unit) -> Unit)? = null,
+    negotiableEnabled: Boolean = false,
+    negotiable: Boolean = false,
+    onNegotiableChange: (Boolean) -> Unit = {},
     paramListener: (Map<String, DynamicViewData>) -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -153,6 +156,9 @@ fun DynamicView(
                     }
                 }
                 PriceSelector(
+                    negotiableEnabled = negotiableEnabled,
+                    negotiable = negotiable,
+                    onNegotiableChange = onNegotiableChange,
                     textState = textFieldState,
                     modifier = Modifier,
                     onImeAction = {

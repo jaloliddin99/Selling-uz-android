@@ -354,7 +354,13 @@ fun ProductItemDetails(
                         .clip(RoundedCornerShape(50))
                         .background(MaterialTheme.colorScheme.primaryContainer)
                         .padding(horizontal = 4.dp, vertical = 2.dp),
-                    text = "${formatNumberWithSpaces(data.price)} ${data.priceUnit ?: ""}",
+                    // A negotiable listing has no figure; the label takes the
+                    // pill's place so the card never shows a blank price.
+                    text = if (data.negotiable) {
+                        stringResource(R.string.price_negotiable_label)
+                    } else {
+                        "${formatNumberWithSpaces(data.price)} ${data.priceUnit ?: ""}"
+                    },
                     fontSize = 12.sp,
                     fontFamily = robotoFontFamily,
                     fontWeight = FontWeight.Normal,

@@ -431,4 +431,6 @@
     <string name="update_required_body">Эта версия больше не поддерживается. Обновите приложение, чтобы продолжить.</string>
     <string name="update_action">Обновить</string>
     <string name="update_later">Позже</string>
+    <string name="price_negotiable">Договорная цена</string>
+    <string name="price_negotiable_label">Договорная</string>
 </resources>

@@ -72,6 +72,7 @@ interface NetworkRepository {
         addressName: String,
         addressDescription: String,
         userId: Int,
+        negotiable: Boolean,
         files: List<MultipartBody.Part>,
         postParams: RequestBody
     ): ModelSuccess
@@ -88,6 +89,7 @@ interface NetworkRepository {
         addressDescription: String,
         files: List<MultipartBody.Part>,
         keepImageIds: List<Long>,
+        negotiable: Boolean,
         postParams: RequestBody
     ): ModelSuccess
 

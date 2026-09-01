@@ -18,6 +18,8 @@ data class PostDetailsData(
     val viewCount: Int = 0,
     // Non-null only while a recent price reduction should be shown struck through.
     // The server applies the visibility window, so there's no date logic here.
+    /** Seller wants offers; the price param is empty and the label is shown. */
+    val negotiable: Boolean = false,
     val previousPrice: Double? = null,
     val previousPriceCurrency: String? = null
 )

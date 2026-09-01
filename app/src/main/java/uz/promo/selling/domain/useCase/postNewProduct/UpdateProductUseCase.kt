@@ -30,6 +30,7 @@ class UpdateProductUseCase @Inject constructor(
         addressDescription: String,
         files: List<MultipartBody.Part>,
         keepImageIds: List<Long>,
+        negotiable: Boolean,
         postParams: RequestBody
     ): Flow<Resource<ModelSuccess>> = flow {
         try {
@@ -48,6 +49,7 @@ class UpdateProductUseCase @Inject constructor(
                         addressDescription,
                         files,
                         keepImageIds,
+                        negotiable,
                         postParams
                     ),
                 )

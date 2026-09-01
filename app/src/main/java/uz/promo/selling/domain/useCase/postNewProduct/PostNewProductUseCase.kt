@@ -25,6 +25,7 @@ class PostNewProductUseCase @Inject constructor(
         addressName: String,
         addressDescription: String,
         userId: Int,
+        negotiable: Boolean,
         files: List<MultipartBody.Part>,
         postParams: RequestBody
     ): Flow<Resource<ModelSuccess>> = flow {
@@ -42,6 +43,7 @@ class PostNewProductUseCase @Inject constructor(
                         addressName,
                         addressDescription,
                         userId,
+                        negotiable,
                         files,
                         postParams
                     ),

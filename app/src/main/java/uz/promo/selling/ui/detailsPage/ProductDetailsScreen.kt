@@ -613,8 +613,20 @@ private fun ProductHeader(data: PostDetailsData?, onLikeClicked: (Int) -> Unit) 
         )
 
         // Price, with the pre-reduction figure struck through beside it when the
-        // seller has recently lowered it.
+        // seller has recently lowered it. A negotiable listing has no figure and
+        // no drop to show, so it takes the label instead.
+        if (data?.negotiable == true) {
+            Text(
+                text = stringResource(R.string.price_negotiable_label),
+                fontFamily = robotoFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
         PriceWrapper(data?.category?.post_param) { label, unit ->
+            if (data?.negotiable == true) return@PriceWrapper
             Row(
                 verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.padding(top = 6.dp)

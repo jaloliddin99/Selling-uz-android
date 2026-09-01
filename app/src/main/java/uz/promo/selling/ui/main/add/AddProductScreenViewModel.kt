@@ -52,6 +52,7 @@ class AddProductScreenViewModel @Inject constructor(
     private val categoryMainUseCase: CategoryMainUseCase,
     private val aiListingDraftUseCase: AiListingDraftUseCase,
     private val aiPriceSuggestionUseCase: AiPriceSuggestionUseCase,
+    private val apiInterface: uz.promo.selling.data.remote.ApiInterface,
 ) : AndroidViewModel(application) {
 
 
@@ -171,6 +172,7 @@ class AddProductScreenViewModel @Inject constructor(
                 mapData.addressName,
                 mapData.addressDescription,
                 SharedPref.userId,
+                negotiable,
                 fileParts,
                 postParamsRequestBody
             ).onEach { result ->
@@ -254,6 +256,7 @@ class AddProductScreenViewModel @Inject constructor(
                 mapData.addressDescription,
                 fileParts,
                 keepImageIds,
+                negotiable,
                 postParamsRequestBody
             ).onEach { result ->
                 when (result) {
@@ -369,6 +372,33 @@ class AddProductScreenViewModel @Inject constructor(
                     }
                 }
             }.launchIn(viewModelScope)
+        }
+    }
+
+    /**
+     * Whether the server has the negotiable-price feature switched on. Read at
+     * screen open; false until it answers, so a slow config call hides the
+     * option rather than showing one the server would reject.
+     */
+    var negotiableEnabled by mutableStateOf(false)
+        private set
+
+    /** The seller's choice. Ignored entirely while [negotiableEnabled] is false. */
+    var negotiable by mutableStateOf(false)
+        private set
+
+    fun onNegotiableChange(value: Boolean) {
+        negotiable = value
+    }
+
+    fun loadFeatureFlags() {
+        viewModelScope.launch {
+            runCatching { apiInterface.getAppConfig() }
+                .getOrNull()
+                ?.data
+                ?.features
+                ?.get("negotiable_price")
+                ?.let { negotiableEnabled = it }
         }
     }
 

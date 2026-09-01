@@ -186,6 +186,9 @@ fun StepPhotosAndDetails(
     onCancelImage: (ImageUrl) -> Unit,
     categoryParams: List<Parameter>?,
     dynamicViewData: Map<String, DynamicViewData>,
+    negotiableEnabled: Boolean = false,
+    negotiable: Boolean = false,
+    onNegotiableChange: (Boolean) -> Unit = {},
     onDynamicViewDataChanged: (Map<String, DynamicViewData>) -> Unit
 ) {
     // No AI helpers here: auto-fill and price suggestion live ONLY in the
@@ -205,7 +208,13 @@ fun StepPhotosAndDetails(
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.dimen12Dp))
 
         if (categoryParams != null) {
-            DynamicView(categoryParams, dynamicViewData) {
+            uz.promo.selling.ui.main.add.dynamic.DynamicView(
+                list = categoryParams,
+                localParams = dynamicViewData,
+                negotiableEnabled = negotiableEnabled,
+                negotiable = negotiable,
+                onNegotiableChange = onNegotiableChange
+            ) {
                 onDynamicViewDataChanged(it)
             }
         }

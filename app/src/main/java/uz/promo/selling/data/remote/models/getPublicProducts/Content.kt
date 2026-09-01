@@ -11,6 +11,8 @@ data class Content(
     // Nullable in practice: some posts (e.g. OLX imports) omit price/address.
     // Non-null would make the generated hashCode/equals NPE on those rows.
     val price: String? = null,
+    /** Seller wants offers; [price] is then null and the label is shown instead. */
+    val negotiable: Boolean = false,
     val priceUnit: String? = null,
     val addressName: String? = null,
     val addressDescription: String? = null,

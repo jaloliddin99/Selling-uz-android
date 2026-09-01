@@ -175,6 +175,8 @@ interface ApiInterface {
         @Query("addressName") addressName: String,
         @Query("addressDescription") addressDescription: String,
         @Query("userId") userId: Int,
+        /** Seller wants offers instead of naming a figure; price is then empty. */
+        @Query("negotiable") negotiable: Boolean,
         @Part files: List<MultipartBody.Part>,
         @Part("post_params") postParams: RequestBody
     ): ModelSuccess
@@ -197,6 +199,7 @@ interface ApiInterface {
         @Query("addressName") addressName: String,
         @Query("addressDescription") addressDescription: String,
         @Query("keepImageIds") keepImageIds: List<Long>,
+        @Query("negotiable") negotiable: Boolean,
         @Part files: List<MultipartBody.Part>,
         @Part("post_params") postParams: RequestBody
     ): ModelSuccess

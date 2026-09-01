@@ -423,7 +423,10 @@ private fun AiReviewScreen(
                     dynamicViewData,
                     onSuggestPrice = { currency, onResult ->
                         categoryId?.let { viewModel.suggestPrice(it.toLong(), currency, onResult) }
-                    }
+                    },
+                    negotiableEnabled = viewModel.negotiableEnabled,
+                    negotiable = viewModel.negotiable,
+                    onNegotiableChange = viewModel::onNegotiableChange
                 ) { dynamicViewData = it }
             }
         }

@@ -430,4 +430,6 @@
     <string name="update_required_body">This version is no longer supported. Update to keep using Selling.uz.</string>
     <string name="update_action">Update</string>
     <string name="update_later">Later</string>
+    <string name="price_negotiable">Negotiable price</string>
+    <string name="price_negotiable_label">Negotiable</string>
 </resources>

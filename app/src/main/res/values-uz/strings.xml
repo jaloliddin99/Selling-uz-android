@@ -432,4 +432,6 @@
     <string name="update_required_body">Bu versiya endi qoʻllab-quvvatlanmaydi. Davom etish uchun ilovani yangilang.</string>
     <string name="update_action">Yangilash</string>
     <string name="update_later">Keyinroq</string>
+    <string name="price_negotiable">Narx kelishiladi</string>
+    <string name="price_negotiable_label">Kelishiladi</string>
 </resources>

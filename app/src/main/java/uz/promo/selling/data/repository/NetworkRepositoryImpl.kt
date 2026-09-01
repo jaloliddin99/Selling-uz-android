@@ -103,6 +103,7 @@ class NetworkRepositoryImpl @Inject constructor(
         addressName: String,
         addressDescription: String,
         userId: Int,
+        negotiable: Boolean,
         files: List<MultipartBody.Part>,
         postParams: RequestBody
     ): ModelSuccess {
@@ -116,6 +117,7 @@ class NetworkRepositoryImpl @Inject constructor(
             addressName,
             addressDescription,
             userId,
+            negotiable,
             files,
             postParams
         )
@@ -133,6 +135,7 @@ class NetworkRepositoryImpl @Inject constructor(
         addressDescription: String,
         files: List<MultipartBody.Part>,
         keepImageIds: List<Long>,
+        negotiable: Boolean,
         postParams: RequestBody
     ): ModelSuccess {
         return apiInterface.updateProduct(
@@ -146,6 +149,7 @@ class NetworkRepositoryImpl @Inject constructor(
             addressName,
             addressDescription,
             keepImageIds,
+            negotiable,
             files,
             postParams
         )

@@ -1,5 +1,6 @@
 package uz.promo.selling.ui.main.add.dynamic
 
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,7 +62,11 @@ fun PriceSelector(
     parameter: Parameter,
     unit: uz.promo.selling.data.remote.models.leak.Unit,
     onUnitSelected: (uz.promo.selling.data.remote.models.leak.Unit) -> Unit,
-    onSuggestPrice: ((String, (PriceSuggestionDTO?) -> Unit) -> Unit)? = null
+    onSuggestPrice: ((String, (PriceSuggestionDTO?) -> Unit) -> Unit)? = null,
+    /** Server switch: hidden entirely until the feature is turned on. */
+    negotiableEnabled: Boolean = false,
+    negotiable: Boolean = false,
+    onNegotiableChange: (Boolean) -> Unit = {}
 ) {
 
     val context = LocalContext.current
@@ -72,6 +77,28 @@ fun PriceSelector(
     var showSheet by remember { mutableStateOf(false) }
 
     ContentWrapper(parameter = parameter) {
+        // Offered above the field, because ticking it makes the field irrelevant.
+        if (negotiableEnabled) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onNegotiableChange(!negotiable) }
+                    .padding(vertical = 4.dp)
+            ) {
+                Checkbox(checked = negotiable, onCheckedChange = onNegotiableChange)
+                Text(
+                    text = stringResource(R.string.price_negotiable),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+        // Nothing below is worth showing once the seller has said "make me an
+        // offer" - the price, its currency and the AI suggestion all describe a
+        // figure that will not be sent.
+        if (negotiable) return@ContentWrapper
         if (onSuggestPrice != null) {
             // AI-styled pill (gradient + sparkle) so it clearly reads as AI-powered.
             Row(
