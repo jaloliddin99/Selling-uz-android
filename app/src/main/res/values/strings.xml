@@ -432,4 +432,14 @@
     <string name="update_later">Later</string>
     <string name="price_negotiable">Negotiable price</string>
     <string name="price_negotiable_label">Negotiable</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_pending">Deletion requested</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_body">We will review your request. Your account keeps working until it is approved, and you can withdraw the request at any time. Once approved, your listings and account are erased permanently.</string>
+    <string name="delete_account_confirm">Request deletion</string>
+    <string name="delete_account_requested">Request sent. We will review it shortly.</string>
+    <string name="delete_account_pending_title">Deletion request pending</string>
+    <string name="delete_account_pending_body">Your account is waiting to be reviewed. You can withdraw the request and keep your account.</string>
+    <string name="delete_account_withdraw">Withdraw request</string>
+    <string name="delete_account_withdrawn">Request withdrawn. Your account stays.</string>
 </resources>

@@ -149,6 +149,22 @@ interface ApiInterface {
         @Query("lang") language: String,
     ): Category
 
+    @GET("account/deletion-request")
+    suspend fun getAccountDeletionRequest(
+        @Header("Authorization") token: String
+    ): GenericModel<uz.promo.selling.data.remote.models.AccountDeletionStatus>
+
+    /** Files a request; an admin reviews it before anything is erased. */
+    @POST("account/deletion-request")
+    suspend fun requestAccountDeletion(
+        @Header("Authorization") token: String
+    ): uz.promo.selling.data.remote.models.ModelSuccess
+
+    @DELETE("account/deletion-request")
+    suspend fun withdrawAccountDeletion(
+        @Header("Authorization") token: String
+    ): uz.promo.selling.data.remote.models.ModelSuccess
+
     /** Public: feature flags + store version thresholds. No auth, read at launch. */
     @GET("config")
     suspend fun getAppConfig(): uz.promo.selling.data.remote.models.AppConfigEnvelope

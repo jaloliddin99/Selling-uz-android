@@ -434,4 +434,14 @@
     <string name="update_later">Keyinroq</string>
     <string name="price_negotiable">Narx kelishiladi</string>
     <string name="price_negotiable_label">Kelishiladi</string>
+    <string name="delete_account">Hisobni oʻchirish</string>
+    <string name="delete_account_pending">Oʻchirish soʻrovi yuborilgan</string>
+    <string name="delete_account_title">Hisob oʻchirilsinmi?</string>
+    <string name="delete_account_body">Soʻrovingiz koʻrib chiqiladi. Tasdiqlanmaguncha hisobingiz ishlaydi va soʻrovni istalgan vaqtda bekor qilishingiz mumkin. Tasdiqlangach eʼlonlaringiz va hisobingiz butunlay oʻchiriladi.</string>
+    <string name="delete_account_confirm">Soʻrov yuborish</string>
+    <string name="delete_account_requested">Soʻrov yuborildi. Tez orada koʻrib chiqamiz.</string>
+    <string name="delete_account_pending_title">Soʻrov koʻrib chiqilmoqda</string>
+    <string name="delete_account_pending_body">Soʻrovingiz koʻrib chiqilmoqda. Uni bekor qilib, hisobingizni saqlab qolishingiz mumkin.</string>
+    <string name="delete_account_withdraw">Soʻrovni bekor qilish</string>
+    <string name="delete_account_withdrawn">Soʻrov bekor qilindi. Hisobingiz saqlanib qoldi.</string>
 </resources>

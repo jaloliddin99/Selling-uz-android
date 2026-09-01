@@ -433,4 +433,14 @@
     <string name="update_later">Позже</string>
     <string name="price_negotiable">Договорная цена</string>
     <string name="price_negotiable_label">Договорная</string>
+    <string name="delete_account">Удалить аккаунт</string>
+    <string name="delete_account_pending">Запрос на удаление отправлен</string>
+    <string name="delete_account_title">Удалить аккаунт?</string>
+    <string name="delete_account_body">Мы рассмотрим ваш запрос. Аккаунт продолжает работать до одобрения, и запрос можно отозвать в любой момент. После одобрения объявления и аккаунт удаляются безвозвратно.</string>
+    <string name="delete_account_confirm">Отправить запрос</string>
+    <string name="delete_account_requested">Запрос отправлен. Мы скоро его рассмотрим.</string>
+    <string name="delete_account_pending_title">Запрос на рассмотрении</string>
+    <string name="delete_account_pending_body">Ваш запрос ожидает рассмотрения. Вы можете отозвать его и сохранить аккаунт.</string>
+    <string name="delete_account_withdraw">Отозвать запрос</string>
+    <string name="delete_account_withdrawn">Запрос отозван. Аккаунт сохранён.</string>
 </resources>

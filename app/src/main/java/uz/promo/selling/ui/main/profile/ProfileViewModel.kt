@@ -1,5 +1,7 @@
 package uz.promo.selling.ui.main.profile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.app.Application
 import android.widget.Toast
 import androidx.compose.runtime.State
@@ -31,8 +33,47 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
     private val getProfileUseCase: GetProfileUseCase,
     private val searchHistoryDao: SearchHistoryDao,
+    private val apiInterface: uz.promo.selling.data.remote.ApiInterface,
     private val application: Application
 ) : AndroidViewModel(application)  {
+
+    /**
+     * True while a deletion request is awaiting review. The account keeps
+     * working meanwhile, so this only changes what the profile screen offers:
+     * withdraw rather than request again.
+     */
+    var deletionPending by mutableStateOf(false)
+        private set
+
+    fun refreshDeletionRequest() {
+        viewModelScope.launch {
+            runCatching {
+                apiInterface.getAccountDeletionRequest("Bearer " + SharedPref.deviceToken)
+            }.getOrNull()?.let { response ->
+                deletionPending = response.data.pending
+            }
+        }
+    }
+
+    fun requestAccountDeletion(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                apiInterface.requestAccountDeletion("Bearer " + SharedPref.deviceToken)
+            }.getOrNull()?.success == true
+            if (ok) deletionPending = true
+            onDone(ok)
+        }
+    }
+
+    fun withdrawAccountDeletion(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                apiInterface.withdrawAccountDeletion("Bearer " + SharedPref.deviceToken)
+            }.getOrNull()?.success == true
+            if (ok) deletionPending = false
+            onDone(ok)
+        }
+    }
 
     /**
      * Wipes device-local data belonging to the signing-out user. `SharedPref.clear()`

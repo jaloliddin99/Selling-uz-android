@@ -1,5 +1,9 @@
 package uz.promo.selling.ui.main.profile
 
+import androidx.compose.material3.TextButton
+import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.DeleteForever
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -646,11 +650,16 @@ fun ProfileSettingsAndPosts(
 @Composable
 fun LogOut(
     logOut: () -> Unit,
-    forgotPassword: () -> Unit
+    forgotPassword: () -> Unit,
+    viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var showBottomSheet by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) { viewModel.refreshDeletionRequest() }
 
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -673,7 +682,81 @@ fun LogOut(
                 showBottomSheet = true
             }
         )
+        Divider(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .clip(CircleShape),
+            thickness = 0.5.dp
+        )
+        // Required by both stores. Nothing is erased on tap: the request is
+        // reviewed first, and the account keeps working until it is approved.
+        ProfileColumnItem(
+            imageVector = Icons.Filled.DeleteForever,
+            title = stringResource(
+                id = if (viewModel.deletionPending) R.string.delete_account_pending
+                else R.string.delete_account
+            ),
+            onItemClicked = { showDeleteAccountDialog = true }
+        )
 
+    }
+
+    if (showDeleteAccountDialog) {
+        val pending = viewModel.deletionPending
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            title = {
+                Text(
+                    stringResource(
+                        if (pending) R.string.delete_account_pending_title
+                        else R.string.delete_account_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (pending) R.string.delete_account_pending_body
+                        else R.string.delete_account_body
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteAccountDialog = false
+                    val ctx = context
+                    if (pending) {
+                        viewModel.withdrawAccountDeletion { ok ->
+                            if (ok) Toast.makeText(
+                                ctx, ctx.getString(R.string.delete_account_withdrawn),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    } else {
+                        viewModel.requestAccountDeletion { ok ->
+                            if (ok) Toast.makeText(
+                                ctx, ctx.getString(R.string.delete_account_requested),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                }) {
+                    Text(
+                        stringResource(
+                            if (pending) R.string.delete_account_withdraw
+                            else R.string.delete_account_confirm
+                        ),
+                        color = if (pending) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                    Text(stringResource(R.string.chat_cancel))
+                }
+            }
+        )
     }
 
     if (showBottomSheet) {

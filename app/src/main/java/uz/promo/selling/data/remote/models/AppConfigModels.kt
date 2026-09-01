@@ -2,6 +2,12 @@ package uz.promo.selling.data.remote.models
 
 import androidx.annotation.Keep
 
+/** Whether the caller has a deletion request awaiting review. */
+@Keep
+data class AccountDeletionStatus(
+    val pending: Boolean = false
+)
+
 /** Response of GET /api/v1/config — server-controlled switches read at launch. */
 @Keep
 data class AppConfigEnvelope(
