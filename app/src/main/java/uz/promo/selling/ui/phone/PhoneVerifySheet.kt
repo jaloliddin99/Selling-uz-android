@@ -1,5 +1,7 @@
 package uz.promo.selling.ui.phone
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -112,6 +115,11 @@ fun PhoneVerifySheet(
                     textAlign = TextAlign.Center
                 )
                 CodeField(code = code, onCodeChange = { code = it })
+                // Telegram exposes no way for another app to read the code -
+                // no intent, no autofill hook - and Android 15 blocks reading it
+                // out of the notification besides. So the round trip is
+                // unavoidable; this at least makes it one tap each way.
+                OpenTelegramButton()
             } else {
                 // Directly under the title: it is the answer to the question the
                 // title asks, so nothing goes between them.
@@ -240,6 +248,31 @@ private fun PhoneField(
                 modifier = Modifier.size(20.dp)
             )
         }
+    }
+}
+
+/**
+ * Sends the seller to Telegram to fetch the code.
+ *
+ * <p>Any Telegram client registers the {@code tg} scheme, so an implicit intent
+ * finds whichever one they use without the package-visibility declarations a
+ * by-name launch would need. If none is installed the button simply does
+ * nothing visible, which is the right outcome: the sheet was only offered
+ * because Telegram said it could reach this number.
+ */
+@Composable
+private fun OpenTelegramButton() {
+    val context = LocalContext.current
+    TextButton(onClick = {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://")))
+        }.onFailure {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me")))
+            }
+        }
+    }) {
+        Text(stringResource(R.string.phone_code_open_telegram))
     }
 }
 

@@ -455,4 +455,5 @@
     <string name="phone_verified_done">Your number is verified</string>
     <string name="phone_verify_profile">Verify phone number</string>
     <string name="phone_verify_failed">Could not verify right now. You can still post.</string>
+    <string name="phone_code_open_telegram">Open Telegram</string>
 </resources>

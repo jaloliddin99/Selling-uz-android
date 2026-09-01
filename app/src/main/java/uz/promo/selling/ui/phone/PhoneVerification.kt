@@ -93,7 +93,11 @@ class PhoneVerification(
         val ability = runCatching {
             api.canVerifyPhone(SharedPref.deviceToken, phone)
         }.getOrNull()?.data ?: return false
-        available = ability.enabled && (phone.isBlank() || ability.canVerify)
+        // The server is the authority on this, not our in-memory flag: a check
+        // done on another device, or in an earlier run, has to count too.
+        if (ability.verified) verified = true
+        available = ability.enabled && !ability.verified &&
+                (phone.isBlank() || ability.canVerify)
         return available == true
     }
 

@@ -564,9 +564,16 @@ private fun ProductHeader(data: PostDetailsData?, onLikeClicked: (Int) -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
+            // Flat, but still a card: surface and background are the same colour
+            // in every theme here, so without the old shadow - or this hairline
+            // in its place - the sections would dissolve into the page.
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(20.dp)
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         // Sold / expired banner
@@ -730,9 +737,16 @@ private fun DescriptionSection(description: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
+            // Flat, but still a card: surface and background are the same colour
+            // in every theme here, so without the old shadow - or this hairline
+            // in its place - the sections would dissolve into the page.
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(20.dp)
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         SectionHeader(title = stringResource(id = R.string.description))
@@ -762,9 +776,16 @@ private fun CharacteristicsSection(data: PostDetailsData) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
+            // Flat, but still a card: surface and background are the same colour
+            // in every theme here, so without the old shadow - or this hairline
+            // in its place - the sections would dissolve into the page.
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(20.dp)
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         SectionHeader(title = stringResource(id = R.string.characteristics))
@@ -873,9 +894,16 @@ private fun LocationSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
+            // Flat, but still a card: surface and background are the same colour
+            // in every theme here, so without the old shadow - or this hairline
+            // in its place - the sections would dissolve into the page.
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(20.dp)
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         SectionHeader(title = stringResource(id = R.string.address))
@@ -987,9 +1015,16 @@ private fun SellerSection(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp)
-            .shadow(elevation = 3.dp, shape = RoundedCornerShape(20.dp), clip = false)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
+            // Flat, but still a card: surface and background are the same colour
+            // in every theme here, so without the old shadow - or this hairline
+            // in its place - the sections would dissolve into the page.
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(20.dp)
+            )
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
         SectionHeader(title = stringResource(id = R.string.contact_details))

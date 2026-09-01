@@ -6,6 +6,8 @@ import androidx.annotation.Keep
 @Keep
 data class PhoneVerifyAbility(
     val enabled: Boolean = false,
+    /** Already proved - the offer is over, not merely postponed. */
+    val verified: Boolean = false,
     val canVerify: Boolean = false
 )
 
