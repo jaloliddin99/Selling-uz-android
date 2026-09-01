@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +56,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -406,19 +409,44 @@ private fun ConversationRow(
             }
         }
 
-        // Post thumbnail
+        // Post thumbnail. A deleted listing keeps its thread but has no image
+        // left to show, so the tile becomes the marker itself; a sold one still
+        // has its photo and gets a badge over it.
         val thumb = conversation.postImage
-        if (!thumb.isNullOrBlank()) {
+        val postDeleted = conversation.postDeleted
+        val postSold = conversation.postSold
+        if (!thumb.isNullOrBlank() || postDeleted) {
             Spacer(modifier = Modifier.width(12.dp))
-            AsyncImage(
-                model = "${BuildConfig.BASE_URL}post/image/$thumb?size=thumb",
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            )
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!thumb.isNullOrBlank()) {
+                    AsyncImage(
+                        model = "${BuildConfig.BASE_URL}post/image/$thumb?size=thumb",
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .alpha(if (postDeleted || postSold) 0.35f else 1f)
+                    )
+                }
+                if (postDeleted || postSold) {
+                    Icon(
+                        imageVector = if (postDeleted) Icons.Filled.DeleteOutline
+                        else Icons.Filled.Sell,
+                        contentDescription = stringResource(
+                            if (postDeleted) R.string.chat_post_deleted
+                            else R.string.chat_post_sold
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
         }
     }
 }

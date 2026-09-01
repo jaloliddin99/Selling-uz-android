@@ -17,7 +17,11 @@ data class Conversation(
     val lastMessage: String? = null,
     val lastMessageAt: String? = null,
     val unreadCount: Long = 0,
-    val blocked: Boolean = false
+    val blocked: Boolean = false,
+    /** The listing was removed; the thread outlived it. */
+    val postDeleted: Boolean = false,
+    /** The listing is still there but the seller marked it sold. */
+    val postSold: Boolean = false
 )
 
 /** A single chat message; [mine] and [read] are relative to the current viewer. */
