@@ -1,5 +1,6 @@
 package uz.promo.selling.ui.detailsPage
 
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.rememberCoroutineScope
@@ -316,6 +317,12 @@ fun ProductDetailsScreen(
                     // stationary container that then clipped it.
                     Box(
                         modifier = Modifier
+                            // Later items draw on top, which is what makes the
+                            // content read as a sheet over the photo during a
+                            // normal scroll - but it also clipped the hero as it
+                            // grew. Lift it only while the pull is active, so
+                            // the layering is unchanged at rest.
+                            .zIndex(if (pull.value > 0f) 1f else 0f)
                             .graphicsLayer {
                                 translationY = pull.value
                                 val grow = 1f + 0.12f * pullProgress
