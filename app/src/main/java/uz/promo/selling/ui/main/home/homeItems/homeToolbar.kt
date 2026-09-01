@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -72,6 +73,22 @@ fun HomeSearchBar(
 
             val fieldShape = RoundedCornerShape(32.dp)
             val surfaceColor = MaterialTheme.colorScheme.surface
+            // A white rim reads as glass over a dark surface, and disappears
+            // entirely over a light one - which is what the light theme was:
+            // white border, white fill, white page. Derive the rim and the
+            // glass tint from the surface's own luminance so both themes get a
+            // visible edge, rather than assuming dark.
+            val lightSurface = surfaceColor.luminance() > 0.5f
+            val rimColor = if (lightSurface) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
+            } else {
+                Color.White.copy(alpha = 0.25f)
+            }
+            val glassTint = if (lightSurface) {
+                MaterialTheme.colorScheme.surfaceContainerHighest
+            } else {
+                surfaceColor
+            }
             val glass = if (hazeState != null) {
                 Modifier
                     .clip(fieldShape)
@@ -79,10 +96,10 @@ fun HomeSearchBar(
                         backgroundColor = surfaceColor
                         blurRadius = 20.dp
                         noiseFactor = 0f
-                        tints = listOf(HazeTint(surfaceColor.copy(alpha = 0.55f)))
-                        fallbackTint = HazeTint(surfaceColor.copy(alpha = 0.92f))
+                        tints = listOf(HazeTint(glassTint.copy(alpha = 0.55f)))
+                        fallbackTint = HazeTint(glassTint.copy(alpha = 0.92f))
                     }
-                    .border(1.dp, Color.White.copy(alpha = 0.25f), fieldShape)
+                    .border(1.dp, rimColor, fieldShape)
             } else {
                 Modifier
             }

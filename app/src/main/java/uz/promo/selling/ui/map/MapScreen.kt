@@ -98,6 +98,19 @@ fun MapsScreen(
         mutableStateOf(false)
     }
 
+    // Opening the picker parked on Tashkent is wrong for everyone outside it:
+    // SharedPref.latitude defaults to the city centre until a fix has ever been
+    // taken. When permission and GPS are already granted, centre on the device
+    // immediately - the same path the GPS button uses, so the pin's address is
+    // reverse-geocoded too. Without permission we leave the existing flow alone
+    // rather than prompting the moment the screen opens.
+    LaunchedEffect(Unit) {
+        if (!hasNotPermission && !gpsNotEnabled) {
+            viewModel.locationObserve()
+            viewModel.startLocationUpdates()
+        }
+    }
+
     val singleLocation = state.singleFutureMember?.get(0)?.GeoObject
     LaunchedEffect(key1 = searchTextListener) {
         viewModel.listenRevereTyping(searchTextListener)
