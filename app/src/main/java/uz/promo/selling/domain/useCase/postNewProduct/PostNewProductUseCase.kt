@@ -2,6 +2,7 @@ package uz.promo.selling.domain.useCase.postNewProduct
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.CancellationException
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import uz.promo.selling.data.remote.models.ModelSuccess
@@ -31,28 +32,30 @@ class PostNewProductUseCase @Inject constructor(
     ): Flow<Resource<ModelSuccess>> = flow {
         try {
             emit(Resource.Loading())
-            emit(
-                Resource.Success(
-                    repository.newProduct(
-                        email,
-                        title,
-                        description,
-                        categoryId,
-                        lat,
-                        lon,
-                        addressName,
-                        addressDescription,
-                        userId,
-                        negotiable,
-                        files,
-                        postParams
-                    ),
-                )
+            val response = repository.newProduct(
+                email,
+                title,
+                description,
+                categoryId,
+                lat,
+                lon,
+                addressName,
+                addressDescription,
+                userId,
+                negotiable,
+                files,
+                postParams
             )
-        } catch (e: Exception) {
-            emit(Resource.Error(e.localizedMessage ?: "An unexpected error occured"))
+            emit(
+                if (response.success) Resource.Success(response)
+                else Resource.Error(response.message.ifBlank { "Couldn't save the listing." })
+            )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             emit(Resource.Error("Couldn't reach server. Check your internet connection."))
+        } catch (e: Exception) {
+            emit(Resource.Error(e.localizedMessage ?: "An unexpected error occurred"))
         }
     }
 
