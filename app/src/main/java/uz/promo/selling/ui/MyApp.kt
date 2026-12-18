@@ -7,8 +7,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -18,16 +16,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -44,13 +36,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,19 +51,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -115,8 +97,6 @@ import uz.promo.selling.ui.main.add.toEditInit
 import uz.promo.selling.ui.main.home.HomeRoute
 import uz.promo.selling.ui.main.home.HomeIntent
 import uz.promo.selling.ui.main.home.HomeViewModel
-import uz.promo.selling.ui.theme.MarketLime
-import uz.promo.selling.ui.theme.MarketInk
 import uz.promo.selling.ui.main.home.search.SearchRoute
 import uz.promo.selling.ui.map.MapScreenData
 import uz.promo.selling.ui.map.MapShowLocationScreen
@@ -135,20 +115,13 @@ import uz.promo.selling.ui.theme.AppBackground
 import uz.promo.selling.ui.theme.AppGradientBackground
 import uz.promo.selling.ui.theme.GradientColors
 import uz.promo.selling.ui.theme.LocalGradientColors
-import uz.promo.selling.ui.theme.robotoFontFamily
 import uz.promo.selling.utils.AuthEvent
 import uz.promo.selling.utils.FreeLoading
 import uz.promo.selling.utils.SharedPref
 import uz.promo.selling.utils.localizedError
 import kotlin.math.roundToInt
 
-private val BOTTOM_BAR_ROUTES = setOf(
-    Screen.Home.route,
-    Screen.SavedPosts.route,
-    Screen.AddProduct.route,
-    Screen.Chat.route,
-    Screen.Profile.route
-)
+private val BOTTOM_BAR_ROUTES = bottomTabs.map { it.screenRoute }.toSet()
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -261,13 +234,7 @@ fun BottomNavigation(
     appState: ApplicationState,
     hazeState: HazeState
 ) {
-    val items = listOf(
-        NavItems.Home,
-        NavItems.SavedPosts,
-        NavItems.AddProduct,
-        NavItems.Chat,
-        NavItems.Profile
-    )
+    val items = bottomTabs
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -388,81 +355,13 @@ fun BottomNavigation(
                 )
             }
 
-            Row(modifier = Modifier.fillMaxSize()) {
-                items.forEachIndexed { index, item ->
-                    val isSelected = index == highlightIndex
-                    val tint by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        label = "navTint"
-                    )
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.12f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessMedium
-                        ),
-                        label = "navIconScale"
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { appState.navigateToTopLevelDestination(item) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        val iconVector = if (isSelected) item.selectedIcon else item.unselectedIcon
-                        val unread = chatUnreadVM.count
-                        val icon: @Composable () -> Unit = {
-                            Icon(
-                                imageVector = iconVector,
-                                contentDescription = stringResource(id = item.titleRes),
-                                tint = tint,
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .scale(iconScale)
-                            )
-                        }
-                        if (item == NavItems.AddProduct) {
-                            Box(
-                                Modifier.width(46.dp).height(30.dp).background(MarketLime, RoundedCornerShape(50)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(iconVector, null, tint = MarketInk, modifier = Modifier.size(24.dp))
-                            }
-                        } else if (item == NavItems.Chat && unread > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge {
-                                        Text(text = if (unread > 99) "99+" else unread.toString())
-                                    }
-                                }
-                            ) { icon() }
-                        } else {
-                            icon()
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = stringResource(id = item.titleRes),
-                            fontSize = 10.sp,
-                            fontFamily = robotoFontFamily,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = tint,
-                            maxLines = 1,
-                            style = TextStyle(
-                                platformStyle = PlatformTextStyle(
-                                    includeFontPadding = false
-                                )
-                            )
-                        )
-                    }
-                }
-            }
+            MarketTabRow(
+                selectedIndex = selectedIndex,
+                highlightIndex = highlightIndex,
+                chatUnread = chatUnreadVM.count,
+                onTabSelected = appState::navigateToTopLevelDestination,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }
