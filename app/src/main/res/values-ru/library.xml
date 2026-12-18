@@ -1,0 +1,26 @@
+<resources>
+    <string name="library_drafts">Черновики</string>
+    <string name="library_alerts">Оповещения</string>
+    <string name="draft_save">Сохранить черновик</string>
+    <string name="draft_saved">Сохранено на устройстве</string>
+    <string name="draft_private">Черновики доступны только вам на этом устройстве. При удалении приложения они исчезнут.</string>
+    <string name="draft_empty">Сохраните черновик при проверке объявления от ИИ, чтобы закончить позже.</string>
+    <string name="draft_failed">Не удалось открыть или сохранить черновик. Проверьте память и повторите попытку.</string>
+    <string name="draft_untitled">Без названия</string>
+    <string name="draft_delete">Удалить черновик и его фотографии?</string>
+    <string name="alert_save">Сохранить поиск</string>
+    <string name="alert_saved">Поиск сохранён</string>
+    <string name="alert_empty">Сохраните поиск или фильтры, чтобы получать уведомления о новых объявлениях.</string>
+    <string name="alert_enabled">Включено</string>
+    <string name="alert_paused">Приостановлено</string>
+    <string name="alert_remove">Удалить сохранённый поиск и отключить оповещения?</string>
+    <string name="alert_error">Не удалось обновить сохранённые поиски. Повторите попытку.</string>
+    <string name="alert_limit">Можно сохранить 10 поисков. Удалите один, чтобы добавить новый.</string>
+    <string name="alert_from">От</string>
+    <string name="alert_to">До</string>
+    <string name="library_delete">Удалить</string>
+    <string name="library_cancel">Отмена</string>
+    <string name="library_retry">Повторить</string>
+    <string name="alert_signin">Войдите, чтобы сохранить поиск</string>
+    <string name="alert_offline">Для оповещений требуется обновление сервера.</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="library_drafts">Drafts</string>
+    <string name="library_alerts">Search alerts</string>
+    <string name="draft_save">Save draft</string>
+    <string name="draft_saved">Saved on this device</string>
+    <string name="draft_private">Only you can open these drafts on this device. Uninstalling the app removes them.</string>
+    <string name="draft_empty">Save a draft from the AI review screen to finish it later.</string>
+    <string name="draft_failed">Couldn’t open or save the draft. Check storage and try again.</string>
+    <string name="draft_untitled">Untitled listing</string>
+    <string name="draft_delete">Delete this draft and its photos?</string>
+    <string name="alert_save">Save search</string>
+    <string name="alert_saved">Search saved</string>
+    <string name="alert_empty">Save a search or a filtered feed to get notified about new listings.</string>
+    <string name="alert_enabled">Alerts on</string>
+    <string name="alert_paused">Paused</string>
+    <string name="alert_remove">Remove this saved search and stop its alerts?</string>
+    <string name="alert_error">Couldn’t update saved searches. Try again.</string>
+    <string name="alert_limit">You can save 10 searches. Remove one to add another.</string>
+    <string name="alert_from">From</string>
+    <string name="alert_to">Up to</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_cancel">Cancel</string>
+    <string name="library_retry">Retry</string>
+    <string name="alert_signin">Sign in to save searches</string>
+    <string name="alert_offline">Search alerts need a server update.</string>
+</resources>

@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,6 +81,8 @@ fun SavedPostsRoute(
     onPromote: (Long) -> Unit = {},
     onWhoInterested: (Long) -> Unit = {},
     onAnalytics: () -> Unit = {},
+    onAlerts: () -> Unit,
+    onDrafts: () -> Unit,
 ) {
     var selectedTab by rememberSaveable {
         mutableIntStateOf(if (startOnMyPosts) TAB_MY_POSTS else TAB_SAVED)
@@ -132,6 +135,18 @@ fun SavedPostsRoute(
                 containerColor = Color.Transparent
             )
         )
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            FilledTonalButton(onClick = onDrafts, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.library_drafts))
+            }
+            FilledTonalButton(onClick = onAlerts, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.library_alerts))
+            }
+        }
 
         // Collapsing toggle area (clipped/faded as it shrinks).
         Box(

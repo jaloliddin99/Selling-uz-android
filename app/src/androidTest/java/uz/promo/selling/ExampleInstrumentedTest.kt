@@ -18,6 +18,6 @@ class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("uz.don.onlineTrade", appContext.packageName)
+        assertEquals("uz.promo.selling", appContext.packageName)
     }
 }

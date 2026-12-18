@@ -20,4 +20,8 @@
 
 
 -keep class uz.promo.selling.data.remote.models.** { *; }
+# Gson stores these wire keys and on-device draft fields across app versions.
+-keep class uz.promo.selling.domain.repository.AlertCriteria { *; }
+-keep class uz.promo.selling.domain.repository.SavedSearch { *; }
+-keep class uz.promo.selling.domain.drafts.** { *; }
 -keepclassmembers enum uz.promo.selling.** { *; }

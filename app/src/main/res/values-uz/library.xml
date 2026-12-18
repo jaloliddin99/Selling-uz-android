@@ -1,0 +1,26 @@
+<resources>
+    <string name="library_drafts">Qoralamalar</string>
+    <string name="library_alerts">Qidiruv xabarlari</string>
+    <string name="draft_save">Qoralamani saqlash</string>
+    <string name="draft_saved">Shu qurilmada saqlandi</string>
+    <string name="draft_private">Qoralamalar faqat sizga shu qurilmada ko‘rinadi. Ilovani o‘chirsangiz, ular ham o‘chadi.</string>
+    <string name="draft_empty">Keyinroq tugatish uchun AI tayyorlagan e’lonni qoralama sifatida saqlang.</string>
+    <string name="draft_failed">Qoralamani ochish yoki saqlash imkonsiz. Xotirani tekshirib qayta urining.</string>
+    <string name="draft_untitled">Sarlavhasiz e’lon</string>
+    <string name="draft_delete">Qoralama va uning suratlari o‘chirilsinmi?</string>
+    <string name="alert_save">Qidiruvni saqlash</string>
+    <string name="alert_saved">Qidiruv saqlandi</string>
+    <string name="alert_empty">Yangi e’lonlardan xabar olish uchun qidiruv yoki filtrni saqlang.</string>
+    <string name="alert_enabled">Xabarlar yoqilgan</string>
+    <string name="alert_paused">To‘xtatilgan</string>
+    <string name="alert_remove">Qidiruv o‘chirilib, xabarlari to‘xtatilsinmi?</string>
+    <string name="alert_error">Saqlangan qidiruvlar yangilanmadi. Qayta urining.</string>
+    <string name="alert_limit">10 ta qidiruv saqlash mumkin. Yangisini qo‘shish uchun bittasini o‘chiring.</string>
+    <string name="alert_from">Dan</string>
+    <string name="alert_to">Gacha</string>
+    <string name="library_delete">O‘chirish</string>
+    <string name="library_cancel">Bekor qilish</string>
+    <string name="library_retry">Qayta urinish</string>
+    <string name="alert_signin">Qidiruvni saqlash uchun kiring</string>
+    <string name="alert_offline">Qidiruv xabarlari uchun server yangilanishi kerak.</string>
+</resources>

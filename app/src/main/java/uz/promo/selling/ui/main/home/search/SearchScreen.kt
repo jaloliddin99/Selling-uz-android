@@ -1,5 +1,7 @@
 package uz.promo.selling.ui.main.home.search
 
+import uz.promo.selling.domain.repository.AlertCriteria
+import uz.promo.selling.ui.main.saved.SaveSearchButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -92,6 +94,7 @@ fun SearchRoute(
     categoryItem: CategoryItem? = null,
     preselectParentCategoryId: Int? = null,
     searchBarModifier: Modifier = Modifier,
+    onLoginRequired: () -> Unit = {},
 ) {
     SearchScreen(
         modifier = modifier,
@@ -103,6 +106,7 @@ fun SearchRoute(
         categoryItem = categoryItem,
         preselectParentCategoryId = preselectParentCategoryId,
         searchBarModifier = searchBarModifier,
+        onLoginRequired = onLoginRequired,
     )
 }
 
@@ -119,6 +123,7 @@ fun SearchScreen(
     categoryItem: CategoryItem? = null,
     preselectParentCategoryId: Int? = null,
     searchBarModifier: Modifier = Modifier,
+    onLoginRequired: () -> Unit = {},
 ) {
 
     val searchResultViewModel = hiltViewModel<SearchResultViewModel>()
@@ -548,6 +553,17 @@ fun SearchScreen(
                             }
                         }
                     )
+                    searchResultViewModel.currentParams?.let { p ->
+                        SaveSearchButton(
+                            AlertCriteria(
+                                query = p.query, categoryIds = p.categoryIds,
+                                categoryName = myFilter.categoryNames.joinToString().take(200),
+                                lat = p.lat, lon = p.lon, radius = p.radius, priceMin = p.priceMin,
+                                priceMax = p.priceMax, startDate = p.startDate, endDate = p.endDate, sort = p.sort,
+                            ),
+                            onLoginRequired,
+                        )
+                    }
                 }
 
                 // List content (hidden in map mode; the map sits behind as background).

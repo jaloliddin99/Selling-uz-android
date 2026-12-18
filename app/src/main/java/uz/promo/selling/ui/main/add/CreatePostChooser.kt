@@ -1,5 +1,6 @@
 package uz.promo.selling.ui.main.add
 
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,6 +32,7 @@ fun CreatePostChooserView(
     onCreateWithAi: () -> Unit,
     onCreateManually: () -> Unit,
     modifier: Modifier = Modifier,
+    onDrafts: (() -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -71,6 +73,11 @@ fun CreatePostChooserView(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.ai_create_manually_title), fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.ai_create_manually_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onDrafts != null) {
+            OutlinedButton(onClick = onDrafts, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.library_drafts))
             }
         }
     }

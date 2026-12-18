@@ -34,6 +34,8 @@ import uz.promo.selling.data.remote.models.reverse.ModelAddressReverse
 import uz.promo.selling.data.remote.models.searchSuggestion.SearchSuggestionData
 import uz.promo.selling.data.remote.models.showProducts.PostDetailsData
 import uz.promo.selling.utils.SharedPref
+import uz.promo.selling.domain.repository.AlertCriteria
+import uz.promo.selling.domain.repository.SavedSearch
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -48,6 +50,24 @@ import retrofit2.http.Url
 
 @Keep
 interface ApiInterface {
+    @GET("saved-searches")
+    suspend fun savedSearches(@Header("Authorization") token: String): GenericModel<List<SavedSearch>>
+
+    @POST("saved-searches")
+    suspend fun saveSearch(
+        @Header("Authorization") token: String, @Body criteria: AlertCriteria,
+    ): GenericModel<SavedSearch>
+
+    @PUT("saved-searches/{id}")
+    suspend fun setSearchEnabled(
+        @Header("Authorization") token: String, @Path("id") id: Long, @Query("enabled") enabled: Boolean,
+    ): GenericModel<SavedSearch>
+
+    @DELETE("saved-searches/{id}")
+    suspend fun removeSearch(
+        @Header("Authorization") token: String, @Path("id") id: Long,
+    ): GenericModel<Boolean>
+
 
     @POST("auth/register")
     suspend fun register(

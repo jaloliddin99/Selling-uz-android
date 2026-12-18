@@ -1,5 +1,8 @@
 package uz.promo.selling.ui.main.add
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -61,11 +64,21 @@ fun AddProductRoute(
     goToMapScreen: () -> Unit,
     goToPremium: () -> Unit = {},
     onCreatingChange: (Boolean) -> Unit = {},
+    draftId: String? = null,
+    onDrafts: (() -> Unit)? = null,
     /** Non-null puts the wizard in edit mode for an existing post. */
     editInit: EditPostInit? = null
 ) {
     // Editing skips the chooser — there is nothing to choose, the post already exists.
-    var mode by rememberSaveable { mutableStateOf(if (editInit != null) CreationMode.Manual else null) }
+    var mode by rememberSaveable {
+        mutableStateOf(when {
+            editInit != null -> CreationMode.Manual
+            draftId != null -> CreationMode.Ai
+            else -> null
+        })
+    }
+    val state = addProductViewModel.state.value
+    LaunchedEffect(draftId) { draftId?.let { addProductViewModel.accept(DraftIntent.Load(it)) } }
 
     // Seed the wizard from the post being edited. seedFromEdit is a one-shot, so
     // coming back from the map or category picker keeps the user's edits.
@@ -79,13 +92,13 @@ fun AddProductRoute(
     // it is the point where a reachable number starts to matter to someone else.
     // Editing skips it - that post already carries whatever badge it has.
     LaunchedEffect(mode) {
-        if (mode != null && editInit == null) addProductViewModel.phone.offerOnce()
+        if (mode != null && editInit == null && draftId == null) addProductViewModel.phone.offerOnce()
     }
 
     // Nav results win when present (the user picked a new category/location),
     // otherwise fall back to the post's current values.
     val effectiveItem = item ?: editInit?.category
-    val effectiveMap = map ?: editInit?.map
+    val effectiveMap = map ?: editInit?.map ?: state.restoredLocation
 
     // Tell the host to hide the floating tab bar while a create flow is active,
     // and restore it when this screen leaves composition.
@@ -101,8 +114,18 @@ fun AddProductRoute(
                 containerColor = Color.Transparent
             )
         )
+        if (draftId != null && state.draftRef == null) {
+            if (state.draftFailed) {
+                Text(stringResource(R.string.draft_failed))
+                TextButton(onClick = { addProductViewModel.accept(DraftIntent.Load(draftId)) }) {
+                    Text(stringResource(R.string.library_retry))
+                }
+            } else LinearProgressIndicator()
+            return@Column
+        }
         when (mode) {
             null -> CreatePostChooserView(
+                onDrafts = onDrafts,
                 onCreateWithAi = { mode = CreationMode.Ai },
                 onCreateManually = { mode = CreationMode.Manual },
                 modifier = modifier.weight(1f)
@@ -115,7 +138,13 @@ fun AddProductRoute(
                 onLocationClick = goToMapScreen,
                 onChangeCategory = navigateToCategories,
                 onGoPremium = goToPremium,
-                onBack = { mode = null },
+                onBack = {
+                    if (draftId != null) goToDetailsPage()
+                    else {
+                        addProductViewModel.accept(DraftIntent.Leave)
+                        mode = null
+                    }
+                },
                 onPublished = goToDetailsPage,
                 modifier = modifier.weight(1f)
             )

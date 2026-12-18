@@ -1,5 +1,11 @@
 package uz.promo.selling.di
 
+import uz.promo.selling.data.repository.DefaultSearchAlerts
+import uz.promo.selling.domain.repository.SearchAlerts
+import uz.promo.selling.data.repository.DeviceListingDrafts
+import uz.promo.selling.domain.drafts.ListingDrafts
+import uz.promo.selling.data.repository.DraftAccount
+import uz.promo.selling.data.repository.SessionDraftAccount
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -19,6 +25,15 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DataModule {
+    @Binds
+    abstract fun bindDraftAccount(account: SessionDraftAccount): DraftAccount
+
+    @Binds
+    abstract fun bindListingDrafts(repository: DeviceListingDrafts): ListingDrafts
+
+    @Binds
+    abstract fun bindSearchAlerts(repository: DefaultSearchAlerts): SearchAlerts
+
     @Binds
     abstract fun bindListingPhotoPreparer(preparer: DefaultListingPhotoPreparer): ListingPhotoPreparer
 

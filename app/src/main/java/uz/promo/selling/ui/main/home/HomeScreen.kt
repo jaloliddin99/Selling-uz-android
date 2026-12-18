@@ -83,7 +83,7 @@ fun HomeRoute(
             Column {
                 HomeToolbar(state.query, onSearchClick, onMapClick, onNotificationClick,
                     onFilters = { filtersOpen = true }, searchModifier = searchBarModifier)
-                BrowseFeed(state, products, homeViewModel::accept, navigateToProduct, postImageModifier, onMapClick)
+                BrowseFeed(state, products, homeViewModel::accept, navigateToProduct, postImageModifier, onMapClick, onLoginRequired)
             }
             SnackbarHost(host, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 82.dp))
         }
@@ -108,6 +108,7 @@ private fun BrowseFeed(
     onProduct: (Int) -> Unit,
     imageModifier: @Composable (Int) -> Modifier,
     onMap: () -> Unit,
+    onLoginRequired: () -> Unit,
 ) {
     val grid = rememberLazyGridState()
     val refresh = products.loadState.refresh
@@ -134,7 +135,7 @@ private fun BrowseFeed(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 90.dp + bottom),
         ) {
-            item(key = "browse", span = { GridItemSpan(maxLineSpan) }) { BrowseControls(state, accept) }
+            item(key = "browse", span = { GridItemSpan(maxLineSpan) }) { BrowseControls(state, accept, onLoginRequired) }
             if (refresh is LoadState.Error) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     FeedNotice(R.string.browse_failed, R.string.browse_retry, products::retry)

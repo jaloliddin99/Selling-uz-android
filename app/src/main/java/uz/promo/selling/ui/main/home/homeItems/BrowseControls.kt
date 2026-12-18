@@ -1,5 +1,7 @@
 package uz.promo.selling.ui.main.home.homeItems
 
+import uz.promo.selling.domain.repository.AlertCriteria
+import uz.promo.selling.ui.main.saved.SaveSearchButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -64,7 +66,7 @@ private fun CategoryTile(category: CategoryParent?, selected: Boolean, onSelect:
 }
 
 @Composable
-internal fun BrowseControls(state: HomeState, accept: (HomeIntent) -> Unit) {
+internal fun BrowseControls(state: HomeState, accept: (HomeIntent) -> Unit, onSignIn: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         when {
             state.loadingCategories && state.categories.isEmpty() -> ShimmerCategoriesRow()
@@ -102,6 +104,8 @@ internal fun BrowseControls(state: HomeState, accept: (HomeIntent) -> Unit) {
                 Text(stringResource(if (grid) R.string.browse_list else R.string.browse_grid))
             }
         }
+        val label = state.categories.firstOrNull { it.id == state.query.categoryId }?.title.orEmpty()
+        AlertCriteria.feed(state.query, label)?.let { SaveSearchButton(it, onSignIn) }
         state.query.maximumPrice?.let {
             InputChip(selected = true, onClick = { accept(HomeIntent.PriceLimit(null)) },
                 label = { Text(stringResource(R.string.browse_limit) + " · " + formatNumberWithSpaces(it.toString())) },

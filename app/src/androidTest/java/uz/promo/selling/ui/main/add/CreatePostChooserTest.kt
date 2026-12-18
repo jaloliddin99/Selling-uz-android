@@ -21,6 +21,7 @@ class CreatePostChooserTest {
     @Test
     fun aiAndManualActionsAreIndependentAndReachable() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var drafts = 0
         var ai = 0
         var manual = 0
         compose.setContent {
@@ -28,7 +29,9 @@ class CreatePostChooserTest {
                 Surface {
                     Column {
                         TopAppBar(title = stringResource(R.string.nav_add))
-                        CreatePostChooserView(onCreateWithAi = { ai++ }, onCreateManually = { manual++ })
+                        CreatePostChooserView(
+                            onCreateWithAi = { ai++ }, onCreateManually = { manual++ }, onDrafts = { drafts++ },
+                        )
                     }
                 }
             }
@@ -42,6 +45,13 @@ class CreatePostChooserTest {
         compose.runOnIdle {
             assertEquals(1, ai)
             assertEquals(1, manual)
+            assertEquals(0, drafts)
+        }
+        compose.onNodeWithText(context.getString(R.string.library_drafts)).performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(1, ai)
+            assertEquals(1, manual)
+            assertEquals(1, drafts)
         }
     }
 }

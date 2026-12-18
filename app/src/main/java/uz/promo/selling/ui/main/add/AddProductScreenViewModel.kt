@@ -11,7 +11,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
+import uz.promo.selling.domain.drafts.ListingDrafts
+import uz.promo.selling.domain.drafts.ListingDraft
+import java.util.UUID
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -45,6 +50,7 @@ class AddProductScreenViewModel @Inject constructor(
     private val updateProductUseCase: UpdateProductUseCase,
     private val application: Application,
     private val categoryMainUseCase: CategoryMainUseCase,
+    private val drafts: ListingDrafts,
     private val photoPreparer: ListingPhotoPreparer,
     private val aiListingDraftUseCase: AiListingDraftUseCase,
     private val aiPriceSuggestionUseCase: AiPriceSuggestionUseCase,
@@ -81,11 +87,71 @@ class AddProductScreenViewModel @Inject constructor(
     }
 
     fun accept(intent: DraftIntent) {
-        if (state.value.isAiLoading) return
+        if (state.value.isAiLoading || state.value.draftBusy || state.value.isLoading) return
         when (intent) {
+            is DraftIntent.Load -> loadDraft(intent.id)
+            is DraftIntent.Save -> saveDraft(intent)
+            DraftIntent.Leave -> {
+                if (state.value.draftRef != null) {
+                    clearStoredValues()
+                    negotiable = false
+                    _state.value = AddProductScreenState()
+                }
+            }
             is DraftIntent.PhotosChanged -> setImageList(intent.photos)
             DraftIntent.Generate -> generateDraftFromImages(photos)
             DraftIntent.EditPhotos -> _state.value = state.value.copy(aiDraft = null, error = "")
+        }
+    }
+
+    private var feedback: Job? = null
+
+    private fun draftOperation(block: suspend () -> Unit) {
+        feedback?.cancel()
+        _state.value = state.value.copy(draftBusy = true, draftSaved = false, draftFailed = false)
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.value = state.value.copy(draftFailed = true)
+            } finally {
+                _state.value = state.value.copy(draftBusy = false)
+            }
+        }
+    }
+
+    private fun saveDraft(intent: DraftIntent.Save) = draftOperation {
+        val saved = drafts.save(state.value.draftRef, snapshot(intent), photos.map { it.uri })
+        // Old revision files and picker grants can go away after a save.
+        usePhotos(saved)
+        _state.value = state.value.copy(draftRef = saved.ref, draftSaved = true)
+        feedback = viewModelScope.launch {
+            delay(3000)
+            _state.value = state.value.copy(draftSaved = false)
+        }
+    }
+
+    private fun usePhotos(draft: ListingDraft) {
+        setImageList(draft.photos.map { ImageUrl(isFromCamera = false, uri = it, fakeUri = it) })
+    }
+
+    private fun loadDraft(id: String) {
+        if (state.value.draftRef?.id?.toString() == id) return
+        draftOperation {
+            val draft = drafts.read(UUID.fromString(id))
+            val form = draft.form
+            titleValue.text = form.title
+            descriptionVM.text = form.description
+            dynamicViewData = form.fields.mapValues { it.value.toDynamicField() }
+            dynamicViewDataCategoryId = form.schema?.id
+            negotiable = form.negotiable
+            usePhotos(draft)
+            _state.value = state.value.copy(
+                draftRef = draft.ref, restoredLocation = form.location?.toMap(),
+                categoryDetail = form.schema, aiDraft = form.suggestion,
+            )
         }
     }
 
@@ -168,11 +234,16 @@ class AddProductScreenViewModel @Inject constructor(
         // Same instant-feedback + double-tap guard as generateDraftFromImages:
         // compression runs before the network call, so without this the button
         // looks unresponsive and repeated taps create duplicate posts.
-        if (_state.value.isLoading) return
+        if (state.value.isLoading || state.value.draftBusy) return
+        val draft = state.value.draftRef
+        if (draft != null && !drafts.owns(draft)) {
+            _state.value = state.value.copy(draftFailed = true)
+            return
+        }
         _state.value = _state.value.copy(isLoading = true, error = "")
         viewModelScope.launch {
             val fileParts: List<MultipartBody.Part> = compressImagesToParts(images)
-            if (fileParts.isEmpty()) {
+            if (fileParts.isEmpty() || fileParts.size != images.size) {
                 _state.value = _state.value.copy(
                     isLoading = false,
                     error = application.getString(R.string.couldnt_read_images)
@@ -190,13 +261,23 @@ class AddProductScreenViewModel @Inject constructor(
                 mapData.lon ?: 0.0,
                 mapData.addressName,
                 mapData.addressDescription,
-                SharedPref.userId,
+                draft?.owner ?: SharedPref.userId,
                 negotiable,
                 fileParts,
                 postParamsRequestBody
             ).onEach { result ->
                 when (result) {
                     is Resource.Success -> {
+                        if (draft != null) {
+                            try {
+                                drafts.remove(draft)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                // A local cleanup error must never cause a duplicate submission.
+                                _state.value = state.value.copy(draftFailed = true)
+                            }
+                        }
                         clearStoredValues()
                         _state.value = _state.value.copy(
                             isLoading = false,

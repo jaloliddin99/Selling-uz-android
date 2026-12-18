@@ -393,16 +393,27 @@ private fun AiReviewScreen(
 
         OutlinedButton(
             onClick = onLocationClick,
-            enabled = !state.isLoading,
+            enabled = !state.isLoading && !state.draftBusy,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(map?.addressName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.select_location))
         }
         Spacer(Modifier.height(12.dp))
 
+        OutlinedButton(
+            onClick = { viewModel.accept(DraftIntent.Save(categoryId, categoryLabel, map)) },
+            enabled = images.isNotEmpty() && !state.isLoading && !state.draftBusy && !state.isAiLoading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (state.draftSaved) R.string.draft_saved else R.string.draft_save))
+        }
+        if (state.draftBusy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.draftFailed) Text(stringResource(R.string.draft_failed), color = MaterialTheme.colorScheme.error)
+        Spacer(Modifier.height(12.dp))
+
         AiAutoFillButton(
             isLoading = state.isLoading,
-            enabled = canPublish && !state.isLoading,
+            enabled = canPublish && !state.isLoading && !state.draftBusy,
             onClick = {
                 if (categoryId != null && map != null) {
                     viewModel.postNewProduct(

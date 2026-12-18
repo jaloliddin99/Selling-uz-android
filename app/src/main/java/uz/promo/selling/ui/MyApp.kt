@@ -1,5 +1,7 @@
 package uz.promo.selling.ui
 
+import uz.promo.selling.ui.main.saved.DraftListRoute
+import uz.promo.selling.ui.main.saved.SearchAlertsRoute
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.AnimatedVisibility
@@ -627,26 +629,44 @@ fun NavigationGraph(
                 )
             }
 
-            composable(route = Screen.AddProduct.route) { entry ->
-                val item = entry.savedStateHandle.get<CategoryItem>("category_item")
-                val map = entry.savedStateHandle.get<MapScreenData>("map_item")
-                AddProductRoute(
-                    navigateToCategories = {
-                        navController.navigate(Screen.Categories.route)
-                    },
-                    goToPremium = {
-                        navController.navigate(Screen.Premium.route)
-                    },
-                    item = item,
-                    map = map,
-                    onCreatingChange = onAddFlowActiveChange,
-                    goToDetailsPage = {
-                        navController.popBackStack()
-                    },
-                    goToMapScreen = {
-                        navController.navigate(Screen.Map.route)
-                    }
+            composable("account/alerts") {
+                SearchAlertsRoute(
+                    onBack = { navController.popBackStack() },
+                    onProduct = { navController.navigate(Screen.ProductDetails(it).route) },
                 )
+            }
+
+            composable("account/drafts") {
+                DraftListRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpen = { navController.navigate("account/drafts/$it") },
+                )
+            }
+
+            listOf(Screen.AddProduct.route, "account/drafts/{draftId}").forEach { route ->
+                composable(route = route) { entry ->
+                    val item = entry.savedStateHandle.get<CategoryItem>("category_item")
+                    val map = entry.savedStateHandle.get<MapScreenData>("map_item")
+                    AddProductRoute(
+                        draftId = entry.arguments?.getString("draftId"),
+                        onDrafts = { navController.navigate("account/drafts") },
+                        navigateToCategories = {
+                            navController.navigate(Screen.Categories.route)
+                        },
+                        goToPremium = {
+                            navController.navigate(Screen.Premium.route)
+                        },
+                        item = item,
+                        map = map,
+                        onCreatingChange = onAddFlowActiveChange,
+                        goToDetailsPage = {
+                            navController.popBackStack()
+                        },
+                        goToMapScreen = {
+                            navController.navigate(Screen.Map.route)
+                        }
+                    )
+                }
             }
 
             // Edit an existing post: load it, then hand the create wizard a seed.
@@ -777,6 +797,8 @@ fun NavigationGraph(
                 // Profile's "My ads" deep-links here with the My Posts tab preselected.
                 val startOnMyPosts = entry.savedStateHandle.get<Boolean>("start_my_posts") ?: false
                 SavedPostsRoute(
+                    onAlerts = { navController.navigate("account/alerts") },
+                    onDrafts = { navController.navigate("account/drafts") },
                     startOnMyPosts = startOnMyPosts,
                     navigateToProduct = {
                         navController.navigate(Screen.ProductDetails(it).route)
@@ -944,6 +966,7 @@ fun NavigationGraph(
                     animatedVisibilityScope = this@composable
                 )
                 SearchRoute(
+                    onLoginRequired = { navController.navigate(Screen.Welcome.route) },
                     onBackClick = navController::popBackStack,
                     onItemClick = {
                         navController.navigate(Screen.ProductDetails(it).route)
