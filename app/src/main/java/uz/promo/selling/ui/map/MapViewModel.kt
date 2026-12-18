@@ -1,6 +1,5 @@
 package uz.promo.selling.ui.map
 
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
@@ -141,17 +140,16 @@ class MapViewModel @Inject constructor(
     fun locationObserve() {
         if (locationJob?.isActive == true) return
         locationJob = viewModelScope.launch {
-            // first(), not collectLatest: every fix used to set a new cameraTarget,
-            // and successive fixes differ by metres, so the LaunchedEffect keyed on
-            // it restarted the camera animation from wherever the camera had got
-            // to. Over a long flight - Tashkent to wherever the user actually is -
-            // it never arrived and settled somewhere in between. One fix is all
-            // this needs; stopLocationUpdates() below was already saying so, but
-            // ran too late to stop the extra emissions.
-            val location = locationTrackerRepository.getCurrentLocation().first()
-            stopLocationUpdates()
-            SharedPref.latitude = location.latitude.toString()
-            SharedPref.longitude = location.longitude.toString()
+            _state.value = _state.value.copy(isLoading = true)
+            val location = locationTrackerRepository.currentLocation()
+            if (location == null) {
+                _state.value = _state.value.copy(isLoading = false)
+                return@launch
+            }
+            if (!SharedPref.hasPickedLocation) {
+                SharedPref.latitude = location.latitude.toString()
+                SharedPref.longitude = location.longitude.toString()
+            }
             getLocationReverse(location = LatLng(location.latitude, location.longitude))
             _state.value = _state.value.copy(
                 latLng = LatLng(location.latitude, location.longitude),
@@ -160,14 +158,5 @@ class MapViewModel @Inject constructor(
                 isLoading = false
             )
         }
-    }
-
-    fun startLocationUpdates() {
-        _state.value = _state.value.copy(isLoading = true)
-        locationTrackerRepository.startLocationUpdate()
-    }
-
-    private fun stopLocationUpdates() {
-        locationTrackerRepository.stopLocationUpdate()
     }
 }

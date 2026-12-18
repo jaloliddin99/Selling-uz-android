@@ -1,5 +1,6 @@
 package uz.promo.selling.domain.useCase.ai
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import okhttp3.MultipartBody
@@ -21,6 +22,8 @@ class AiListingDraftUseCase @Inject constructor(
         try {
             emit(Resource.Loading())
             emit(Resource.Success(repository.aiListingDraft(token, files, lang)))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             emit(Resource.Error("Couldn't reach server. Check your internet connection."))
         } catch (e: Exception) {

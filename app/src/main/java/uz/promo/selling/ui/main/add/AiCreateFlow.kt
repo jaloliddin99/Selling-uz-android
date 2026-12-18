@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -39,33 +42,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.category.CategoryItem
 import uz.promo.selling.utils.localizedError
-import uz.promo.selling.data.remote.models.post.PostValueDTO
 import uz.promo.selling.data.remote.models.post.toPostDto
 import uz.promo.selling.ui.main.add.dynamic.DynamicView
-import uz.promo.selling.ui.main.add.dynamic.DynamicViewData
+import uz.promo.selling.ui.main.add.dynamic.requiredFieldsReady
 import uz.promo.selling.ui.map.MapScreenData
 import uz.promo.selling.ui.theme.PremiumGold
 
-/**
- * AI-first posting flow: add photos (+ location) → "Generate listing" → magic
- * overlay → editable review (title/description/category-fields pre-filled, user
- * adds price) → publish. Reuses the existing dynamic-field UI and submit path.
- */
+/** Only photos are required for an AI draft. Location is collected during review. */
 @Composable
 fun AiCreateFlow(
     viewModel: AddProductScreenViewModel,
@@ -79,36 +79,35 @@ fun AiCreateFlow(
     modifier: Modifier = Modifier
 ) {
     val state = viewModel.state.value
-    var images by remember { mutableStateOf(viewModel.imageList) }
-    var stage by rememberSaveable { mutableStateOf("INPUT") }
+    val images = viewModel.imageList
     var showSourceSheet by remember { mutableStateOf(false) }
     var showCamera by remember { mutableStateOf(false) }
 
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetMultipleContents()
     ) { uris ->
-        images = images + uris.map { it.toImageUrl(isFromCamera = false, it) }
-        viewModel.setImageList(images)
+        viewModel.accept(DraftIntent.PhotosChanged(images + uris.map { it.toImageUrl(isFromCamera = false, it) }))
     }
 
     when {
         showCamera -> CameraCaptureScreen(
             onImageCaptured = { uri ->
-                images = images + ImageUrl(isFromCamera = true, uri = uri, fakeUri = uri)
-                viewModel.setImageList(images)
+                val photo = ImageUrl(isFromCamera = true, uri = uri, fakeUri = uri)
+                viewModel.accept(DraftIntent.PhotosChanged(images + photo))
                 showCamera = false
             },
             onClose = { showCamera = false },
             modifier = modifier
         )
 
-        stage == "REVIEW" -> AiReviewScreen(
+        state.aiDraft != null -> AiReviewScreen(
             viewModel = viewModel,
             item = item,
             images = images,
             map = map,
             onChangeCategory = onChangeCategory,
-            onBack = { stage = "INPUT" },
+            onLocationClick = onLocationClick,
+            onBack = { viewModel.accept(DraftIntent.EditPhotos) },
             onPublished = onPublished,
             modifier = modifier
         )
@@ -131,32 +130,17 @@ fun AiCreateFlow(
                 imagesList = images,
                 onAddButtonClicked = { showSourceSheet = true },
                 cancelClicked = { removed ->
-                    images = images.filterNot { it == removed }
-                    viewModel.setImageList(images)
+                    viewModel.accept(DraftIntent.PhotosChanged(images - removed))
                 },
                 enabled = !state.isAiLoading
             )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = onLocationClick,
-                enabled = !state.isAiLoading,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(map?.addressName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.select_location))
-            }
 
             Spacer(Modifier.height(20.dp))
 
             AiAutoFillButton(
                 isLoading = state.isAiLoading,
-                enabled = images.isNotEmpty() && map != null,
-                onClick = {
-                    viewModel.generateDraftFromImages(images) { success ->
-                        if (success) stage = "REVIEW"
-                    }
-                },
+                enabled = images.isNotEmpty(),
+                onClick = { viewModel.accept(DraftIntent.Generate) },
                 modifier = Modifier.fillMaxWidth(),
                 idleText = "✨ " + stringResource(R.string.ai_generate_listing),
                 loadingText = stringResource(R.string.ai_analyzing_photos)
@@ -298,6 +282,7 @@ private fun AiReviewScreen(
     images: List<ImageUrl>,
     map: MapScreenData?,
     onChangeCategory: () -> Unit,
+    onLocationClick: () -> Unit,
     onBack: () -> Unit,
     onPublished: () -> Unit,
     modifier: Modifier = Modifier
@@ -318,7 +303,7 @@ private fun AiReviewScreen(
 
     // Load the chosen category's detail so its fields render.
     LaunchedEffect(categoryId) {
-        if (categoryId != null) viewModel.getCategoryDerails(categoryId)
+        if (categoryId != null) viewModel.loadCategoryDetails(categoryId)
     }
 
     // Held in the VM: this composable is disposed while the map / category
@@ -326,49 +311,11 @@ private fun AiReviewScreen(
     // user edits (price etc.).
     var dynamicViewData by viewModel::dynamicViewData
 
-    // Build the fields from the category schema and pre-fill from the AI params.
-    // Rebuild only for a new category — re-entering the screen must keep edits.
-    LaunchedEffect(state.categoryDetail, state.aiDraft) {
-        val detail = state.categoryDetail ?: return@LaunchedEffect
-        if (dynamicViewData.isNotEmpty() && viewModel.dynamicViewDataCategoryId == detail.id) {
-            return@LaunchedEffect
-        }
-        viewModel.dynamicViewDataCategoryId = detail.id
-        val base = detail.parameters.associateBy(
-            keySelector = { it.code },
-            valueTransform = { param ->
-                DynamicViewData(
-                    isRequired = param.validation.is_required,
-                    isValid = false,
-                    code = param.code,
-                    label_ru = param.label_ru,
-                    label_uz = param.label_uz,
-                    type = param.type,
-                    post_value = listOf(PostValueDTO(key = "", label_uz = "", label_ru = "")),
-                    unit = null
-                )
-            }
-        ).toMutableMap()
-        state.aiDraft?.postParams?.forEach { p ->
-            base[p.code]?.let { existing ->
-                base[p.code] = existing.copy(
-                    post_value = p.post_value,
-                    unit = p.param_unit,
-                    isValid = true
-                )
-            }
-        }
-        dynamicViewData = base
-    }
-
     val canPublish = viewModel.titleValue.text.length > 3 &&
             viewModel.descriptionVM.text.length > 10 &&
-            images.isNotEmpty() && map != null && categoryId != null &&
-            // Price is hidden while negotiable is ticked, so requiring it would
-            // leave Publish disabled with nothing on screen to fix.
-            dynamicViewData.values.all {
-                (viewModel.negotiable && it.code == "price") || !it.isRequired || it.isValid
-            }
+            images.isNotEmpty() && map?.lat != null && map.lon != null && categoryId != null &&
+            state.categoryDetail?.id == categoryId &&
+            dynamicViewData.requiredFieldsReady(viewModel.negotiable)
 
     Column(
         modifier = modifier
@@ -383,6 +330,14 @@ private fun AiReviewScreen(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
+        Spacer(Modifier.height(16.dp))
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(images) { image ->
+                AsyncImage(image.uri, stringResource(R.string.cd_photo),
+                    Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+            }
+        }
         Spacer(Modifier.height(16.dp))
 
         // Category (AI-selected, changeable). The change button sits below the
@@ -420,13 +375,13 @@ private fun AiReviewScreen(
         // Gate on a built map so the widgets' first composition already has the AI
         // values; key by category so changing it rebuilds with fresh pre-fills.
         val detail = state.categoryDetail
-        if (detail != null && dynamicViewData.isNotEmpty()) {
+        if (detail != null && detail.id == categoryId && dynamicViewData.isNotEmpty()) {
             key(categoryId) {
                 DynamicView(
                     detail.parameters,
                     dynamicViewData,
                     onSuggestPrice = { currency, onResult ->
-                        categoryId?.let { viewModel.suggestPrice(it.toLong(), currency, onResult) }
+                        viewModel.suggestPrice(categoryId.toLong(), currency, onResult)
                     },
                     negotiableEnabled = viewModel.negotiableEnabled,
                     negotiable = viewModel.negotiable,
@@ -435,6 +390,15 @@ private fun AiReviewScreen(
             }
         }
         Spacer(Modifier.height(16.dp))
+
+        OutlinedButton(
+            onClick = onLocationClick,
+            enabled = !state.isLoading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(map?.addressName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.select_location))
+        }
+        Spacer(Modifier.height(12.dp))
 
         AiAutoFillButton(
             isLoading = state.isLoading,

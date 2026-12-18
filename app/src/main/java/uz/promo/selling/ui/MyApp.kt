@@ -75,6 +75,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -106,7 +111,10 @@ import uz.promo.selling.ui.detailsPage.PresentViewModel
 import uz.promo.selling.ui.main.add.AddProductRoute
 import uz.promo.selling.ui.main.add.toEditInit
 import uz.promo.selling.ui.main.home.HomeRoute
+import uz.promo.selling.ui.main.home.HomeIntent
 import uz.promo.selling.ui.main.home.HomeViewModel
+import uz.promo.selling.ui.theme.MarketLime
+import uz.promo.selling.ui.theme.MarketInk
 import uz.promo.selling.ui.main.home.search.SearchRoute
 import uz.promo.selling.ui.map.MapScreenData
 import uz.promo.selling.ui.map.MapShowLocationScreen
@@ -263,7 +271,16 @@ fun BottomNavigation(
 
     // Unread message count for the Chat tab badge; refresh as the user moves around.
     val chatUnreadVM: ChatUnreadViewModel = hiltViewModel()
-    LaunchedEffect(currentRoute) { chatUnreadVM.refresh() }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(currentRoute, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            chatUnreadVM.refresh()
+            while (currentRoute == Screen.Home.route) {
+                delay(15_000)
+                chatUnreadVM.refresh()
+            }
+        }
+    }
 
     val selectedIndex = items.indexOfFirst { it.screenRoute == currentRoute }
     val currentSelected by rememberUpdatedState(selectedIndex)
@@ -409,7 +426,14 @@ fun BottomNavigation(
                                     .scale(iconScale)
                             )
                         }
-                        if (item == NavItems.Chat && unread > 0) {
+                        if (item == NavItems.AddProduct) {
+                            Box(
+                                Modifier.width(46.dp).height(30.dp).background(MarketLime, RoundedCornerShape(50)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(iconVector, null, tint = MarketInk, modifier = Modifier.size(24.dp))
+                            }
+                        } else if (item == NavItems.Chat && unread > 0) {
                             BadgedBox(
                                 badge = {
                                     Badge {
@@ -450,7 +474,6 @@ fun NavigationGraph(
     onAddFlowActiveChange: (Boolean) -> Unit = {}
 ) {
     val navController = appState.navController
-    val homeViewModel: HomeViewModel = hiltViewModel()
 
     // Checked once per process, over the whole graph so a mandatory prompt
     // cannot be walked around by navigating elsewhere.
@@ -501,34 +524,25 @@ fun NavigationGraph(
                         animatedVisibilityScope = this@composable
                     )
                 }
+                val mapResult by entry.savedStateHandle
+                    .getStateFlow<MapScreenData?>("map_search_data", null)
+                    .collectAsStateWithLifecycle()
+                LaunchedEffect(mapResult) {
+                    if (mapResult != null) {
+                        homeViewModel.accept(HomeIntent.LocationPicked)
+                        entry.savedStateHandle["map_search_data"] = null
+                    }
+                }
                 HomeRoute(
                     homeViewModel = homeViewModel,
                     navigateToProduct = {
                         navController.navigate(Screen.ProductDetails(it).route)
                     },
-                    navigateToCategory = { parentId ->
-                        // Tapping a parent category opens Search with all of its
-                        // child categories preselected (like ticking the parent in
-                        // the category picker) and runs the search.
-                        navController.navigate(Screen.Search.route)
-                        navController.getBackStackEntry(Screen.Search.route)
-                            .savedStateHandle["preselect_parent_category_id"] = parentId
-                    },
                     onSearchClick = { appState.navigateToSearch() },
-                    onMapClick = {
-                        navController.navigate(Screen.Search.route)
-                        navController.navigate(Screen.MapSearch.route)
-                    },
+                    onMapClick = { navController.navigate(Screen.MapSearch.route) },
                     onNotificationClick = {
                         if (isUserLoggedIn()) {
                             navController.navigate(Screen.Notifications.route)
-                        } else {
-                            navController.navigate(Screen.Welcome.route)
-                        }
-                    },
-                    onMessagesClick = {
-                        if (isUserLoggedIn()) {
-                            navController.navigate(Screen.Chat.route)
                         } else {
                             navController.navigate(Screen.Welcome.route)
                         }
@@ -1172,7 +1186,6 @@ fun NavigationGraph(
 
             composable(route = Screen.Categories.route) { entry ->
                 CategoriesRoute(
-                    homeViewModel = homeViewModel,
                     onBackPressed = {
                         navController.previousBackStackEntry
                             ?.savedStateHandle
@@ -1240,7 +1253,4 @@ fun NavigationGraph(
 }
 
 
-fun isUserLoggedIn(): Boolean {
-    return SharedPref.deviceToken.isNotEmpty() &&
-            System.currentTimeMillis() < (SharedPref.loginTime + 1000L * 60 * 60 * 24 * 30)
-}
+fun isUserLoggedIn(): Boolean = SharedPref.hasValidSession

@@ -27,7 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
@@ -58,8 +58,10 @@ import uz.promo.selling.BuildConfig
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.category.CategoryItem
 import uz.promo.selling.ui.TopAppBar
-import uz.promo.selling.ui.main.home.HomeScreenState
-import uz.promo.selling.ui.main.home.HomeViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import uz.promo.selling.data.remote.models.category.Category
+import uz.promo.selling.domain.state.Resource
 import uz.promo.selling.ui.theme.spacing
 import uz.promo.selling.utils.FreeLoading
 import uz.promo.selling.utils.localizedError
@@ -67,21 +69,18 @@ import uz.promo.selling.utils.localizedError
 @Composable
 fun CategoriesRoute(
     modifier: Modifier = Modifier,
-    homeViewModel: HomeViewModel,
+    viewModel: CategoryPickerViewModel = hiltViewModel(),
     onBackPressed: (CategoryItem) -> Unit,
     onBackClick: () -> Unit,
 ) {
-    val state = homeViewModel.state.value
-    LaunchedEffect(key1 = homeViewModel) {
-        homeViewModel.getAllCategories()
-    }
+    val state = viewModel.state.collectAsStateWithLifecycle().value
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
             title = stringResource(R.string.select_category_without),
-            navigationIcon = Icons.Filled.ArrowBack,
+            navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
             onNavigationClick = onBackClick,
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent
             )
         )
@@ -96,10 +95,10 @@ fun CategoriesRoute(
 @Composable
 fun CategoriesScreen(
     modifier: Modifier = Modifier,
-    state: HomeScreenState,
+    state: Resource<Category>,
     onBackPressed: (CategoryItem) -> Unit
 ) {
-    val isFeedLoading = state.isLoading
+    val isFeedLoading = state is Resource.Loading
     val context = LocalContext.current
 
     Box(
@@ -119,7 +118,7 @@ fun CategoriesScreen(
                         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             )
         ) {
-            val categories = state.categoryList ?: return@LazyColumn
+            val categories = state.data ?: return@LazyColumn
             items(categories, key = { it.id }) { item ->
                 CategoryCard(
                     item = item,
@@ -129,8 +128,9 @@ fun CategoriesScreen(
             }
         }
 
-        if (state.error.isNotBlank()) {
-            Toast.makeText(context, localizedError(context, state.error), Toast.LENGTH_SHORT).show()
+        LaunchedEffect(state) {
+            if (state !is Resource.Error) return@LaunchedEffect
+            Toast.makeText(context, localizedError(context, state.message.orEmpty()), Toast.LENGTH_SHORT).show()
         }
 
         FreeLoading(isFeedLoading = isFeedLoading)

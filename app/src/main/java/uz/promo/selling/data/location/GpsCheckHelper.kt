@@ -3,7 +3,6 @@ package uz.promo.selling.data.location
 import android.app.Activity
 import android.content.Context
 import android.location.LocationManager
-import androidx.activity.ComponentActivity
 import com.google.android.gms.common.api.ResolvableApiException
 import com.google.android.gms.location.*
 import com.google.android.gms.tasks.Task
@@ -35,7 +34,7 @@ class GpsCheckHelper(val activity: Activity) {
 
 }
 
-fun checkGpsEnabled(activity: ComponentActivity): Boolean {
+fun checkGpsEnabled(activity: Context): Boolean {
     val locationManager =
         activity.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)

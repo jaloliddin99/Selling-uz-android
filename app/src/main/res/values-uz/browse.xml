@@ -1,0 +1,21 @@
+<resources>
+    <string name="distance_m">%1$d m</string>
+    <string name="browse_latest">Yangi</string>
+    <string name="browse_nearby">Yaqinda</string>
+    <string name="browse_list">Ro‘yxat</string>
+    <string name="browse_grid">Katak</string>
+    <string name="browse_retry">Qayta urinish</string>
+    <string name="browse_failed">E’lonlarni yuklab bo‘lmadi</string>
+    <string name="browse_like_failed">Sevimlilarni yangilab bo‘lmadi</string>
+    <string name="browse_any">Cheklanmagan</string>
+    <string name="browse_limit">Eng yuqori narx</string>
+    <string name="browse_empty">Mos e’lonlar topilmadi</string>
+    <string name="browse_area">Hudud</string>
+    <string name="browse_draft">Bir surat bilan soting</string>
+    <string name="browse_start">AI bilan boshlash</string>
+    <string name="browse_intro">Suratni tanlang. AI sarlavha va tavsifni tayyorlaydi. Narxni tekshirib, e’lonni o‘zingiz joylaysiz.</string>
+    <string name="browse_tags">Toifalar</string>
+    <string name="browse_loading_location">Joylashuv aniqlanmoqda</string>
+    <string name="browse_remove">Sevimlilardan olib tashlash</string>
+    <string name="browse_save">Sevimlilarga qo‘shish</string>
+</resources>

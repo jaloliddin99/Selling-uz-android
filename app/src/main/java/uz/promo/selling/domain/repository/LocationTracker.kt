@@ -1,10 +1,8 @@
 package uz.promo.selling.domain.repository
 
 import android.location.Location
-import kotlinx.coroutines.flow.Flow
 
 interface LocationTracker {
-    suspend fun getCurrentLocation(): Flow<Location>
-    fun startLocationUpdate()
-    fun stopLocationUpdate()
+    /** One fix per request. A missing fix leaves the map available for manual selection. */
+    suspend fun currentLocation(): Location?
 }

@@ -2,91 +2,34 @@ package uz.promo.selling.data.location
 
 import android.app.Application
 import android.location.Location
-import android.os.Handler
-import android.os.Looper
-import androidx.annotation.MainThread
 import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.Granularity
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
+import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.suspendCancellableCoroutine
 import uz.promo.selling.domain.repository.LocationTracker
 import uz.promo.selling.utils.hasPermissionForLocation
 import javax.inject.Inject
-import javax.inject.Singleton
+import kotlin.coroutines.resume
 
-@Singleton
 class DefaultLocationTracker @Inject constructor(
     private val locationClient: FusedLocationProviderClient,
-    private val application: Application
-): LocationTracker {
-
-
-    private var locationCallback: LocationCallback? = null
-
-    override suspend fun getCurrentLocation(): Flow<Location> {
-        return callbackFlow {
-            locationCallback = object : LocationCallback() {
-                override fun onLocationResult(location: LocationResult) {
-                    super.onLocationResult(location)
-                    location.lastLocation?.let {
-                        launch { send(it) }
+    private val application: Application,
+) : LocationTracker {
+    override suspend fun currentLocation(): Location? {
+        if (!application.hasPermissionForLocation()) return null
+        return suspendCancellableCoroutine { continuation ->
+            // The map and the feed can request a fix independently, even during navigation.
+            val source = CancellationTokenSource()
+            continuation.invokeOnCancellation { source.cancel() }
+            try {
+                locationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, source.token)
+                    .addOnCompleteListener { result ->
+                        continuation.resume(if (result.isSuccessful) result.result else null)
                     }
-                }
+            } catch (_: SecurityException) {
+                // Location access may have been withdrawn after the permission check.
+                continuation.resume(null)
             }
-            startLocationUpdates()
-            awaitClose {
-                channel.close()
-            }
-        }.distinctUntilChanged()
-    }
-
-    override fun startLocationUpdate() {
-        startLocationUpdates()
-    }
-
-    override fun stopLocationUpdate() {
-        stopLocationUpdates()
-    }
-
-    @Throws(SecurityException::class)
-    @MainThread
-    fun startLocationUpdates(){
-        val handler = Handler(Looper.getMainLooper())
-
-        if (!application.hasPermissionForLocation()) return
-
-        try {
-            val locationRequest = LocationRequest
-                .Builder(Priority.PRIORITY_HIGH_ACCURACY, 1200).apply {
-                    setMinUpdateDistanceMeters(0F)
-                    setGranularity(Granularity.GRANULARITY_PERMISSION_LEVEL)
-                    setWaitForAccurateLocation(true)
-                }.build()
-            locationClient.requestLocationUpdates(
-                locationRequest,
-                locationCallback!!,
-                handler.looper
-            )
-        }catch (permissionRevoked: SecurityException){
-            throw permissionRevoked
         }
-
     }
-
-
-    @MainThread
-    fun stopLocationUpdates(){
-        locationCallback?.let {
-            locationClient.removeLocationUpdates(it)
-        }
-
-    }
-
 }

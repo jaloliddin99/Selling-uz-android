@@ -1,0 +1,21 @@
+<resources>
+    <string name="distance_m">%1$d m</string>
+    <string name="browse_latest">Latest</string>
+    <string name="browse_nearby">Nearby</string>
+    <string name="browse_list">List</string>
+    <string name="browse_grid">Grid</string>
+    <string name="browse_retry">Retry</string>
+    <string name="browse_failed">Couldn’t load listings</string>
+    <string name="browse_like_failed">Couldn’t update favorites</string>
+    <string name="browse_any">Any</string>
+    <string name="browse_limit">Maximum price</string>
+    <string name="browse_empty">No matching listings</string>
+    <string name="browse_area">Area</string>
+    <string name="browse_draft">Sell with one photo</string>
+    <string name="browse_start">Start an AI draft</string>
+    <string name="browse_intro">Choose a photo. AI suggests a title and description. Review the price and details before publishing.</string>
+    <string name="browse_tags">Categories</string>
+    <string name="browse_loading_location">Finding your location</string>
+    <string name="browse_remove">Remove from favorites</string>
+    <string name="browse_save">Save to favorites</string>
+</resources>

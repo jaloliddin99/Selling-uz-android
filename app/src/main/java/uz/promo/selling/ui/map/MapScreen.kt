@@ -37,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -114,7 +114,6 @@ fun MapsScreen(
     LaunchedEffect(Unit) {
         if (!hasNotPermission && !gpsNotEnabled) {
             viewModel.locationObserve()
-            viewModel.startLocationUpdates()
         }
     }
 
@@ -327,17 +326,14 @@ internal fun turnOnGps(
         askPermission(activity) {
             GpsCheckHelper(activity).turnOnGpsDialogRequest()
             viewModel.locationObserve()
-            viewModel.startLocationUpdates()
         }
         return
     }
     if (gpsNotEnabled) {
         GpsCheckHelper(activity).turnOnGpsDialogRequest()
         viewModel.locationObserve()
-        viewModel.startLocationUpdates()
     } else {
         viewModel.locationObserve()
-        viewModel.startLocationUpdates()
     }
 }
 

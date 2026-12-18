@@ -18,6 +18,9 @@ object SharedPref: KotprefModel() {
 
     var loginTime by longPref()
 
+    val hasValidSession: Boolean
+        get() = deviceToken.isNotBlank() && System.currentTimeMillis() < loginTime + 30L * 24 * 60 * 60 * 1000
+
     var language by stringPref("")
     var latitude by stringPref(LATITUDE.toString())
     var longitude by stringPref(LONGITUDE.toString())

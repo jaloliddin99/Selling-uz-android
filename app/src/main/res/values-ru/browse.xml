@@ -1,0 +1,21 @@
+<resources>
+    <string name="distance_m">%1$d м</string>
+    <string name="browse_latest">Новые</string>
+    <string name="browse_nearby">Рядом</string>
+    <string name="browse_list">Список</string>
+    <string name="browse_grid">Сетка</string>
+    <string name="browse_retry">Повторить</string>
+    <string name="browse_failed">Не удалось загрузить объявления</string>
+    <string name="browse_like_failed">Не удалось обновить избранное</string>
+    <string name="browse_any">Без ограничений</string>
+    <string name="browse_limit">Максимальная цена</string>
+    <string name="browse_empty">Подходящих объявлений нет</string>
+    <string name="browse_area">Район</string>
+    <string name="browse_draft">Продайте по фото</string>
+    <string name="browse_start">Начать с ИИ</string>
+    <string name="browse_intro">Выберите фото. ИИ предложит заголовок и описание. Проверьте цену и опубликуйте объявление.</string>
+    <string name="browse_tags">Категории</string>
+    <string name="browse_loading_location">Определяем местоположение</string>
+    <string name="browse_remove">Убрать из избранного</string>
+    <string name="browse_save">В избранное</string>
+</resources>

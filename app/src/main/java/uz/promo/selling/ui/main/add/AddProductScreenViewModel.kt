@@ -1,33 +1,29 @@
 package uz.promo.selling.ui.main.add
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
-import id.zelory.compressor.Compressor
-import id.zelory.compressor.constraint.format
-import id.zelory.compressor.constraint.quality
-import id.zelory.compressor.constraint.resolution
-import id.zelory.compressor.constraint.size
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.ai.PriceSuggestionDTO
+import uz.promo.selling.data.remote.models.leak.ModelLeak
 import uz.promo.selling.data.remote.models.post.PostParamDTO
+import uz.promo.selling.domain.repository.ListingPhotoPreparer
 import uz.promo.selling.domain.state.Resource
 import uz.promo.selling.domain.useCase.CategoryMainUseCase
 import uz.promo.selling.domain.useCase.ai.AiListingDraftUseCase
@@ -36,9 +32,8 @@ import uz.promo.selling.domain.useCase.postNewProduct.PostNewProductUseCase
 import uz.promo.selling.domain.useCase.postNewProduct.UpdateProductUseCase
 import uz.promo.selling.ui.auth.TextFieldState
 import uz.promo.selling.ui.main.add.dynamic.DynamicViewData
-import uz.promo.selling.ui.main.home.AddProductScreenState
+import uz.promo.selling.ui.main.add.dynamic.listingFields
 import uz.promo.selling.ui.map.MapScreenData
-import uz.promo.selling.utils.FileManager.getFileFromUri
 import uz.promo.selling.utils.SharedPref
 import java.io.File
 import javax.inject.Inject
@@ -50,6 +45,7 @@ class AddProductScreenViewModel @Inject constructor(
     private val updateProductUseCase: UpdateProductUseCase,
     private val application: Application,
     private val categoryMainUseCase: CategoryMainUseCase,
+    private val photoPreparer: ListingPhotoPreparer,
     private val aiListingDraftUseCase: AiListingDraftUseCase,
     private val aiPriceSuggestionUseCase: AiPriceSuggestionUseCase,
     private val apiInterface: uz.promo.selling.data.remote.ApiInterface,
@@ -77,12 +73,20 @@ class AddProductScreenViewModel @Inject constructor(
         descriptionVM = newValue
     }
 
-    private var _imageList = mutableStateListOf<ImageUrl>()
-    val imageList: List<ImageUrl> get() = _imageList
+    private var photos by mutableStateOf<List<ImageUrl>>(emptyList())
+    val imageList: List<ImageUrl> get() = photos
+
     fun setImageList(newItem: List<ImageUrl>) {
-        // Synchronous: the edit seed sets this before the photo step reads it, and
-        // deferring to the next frame made the seeded photos arrive too late.
-        _imageList = newItem.toMutableStateList()
+        photos = newItem.toList()
+    }
+
+    fun accept(intent: DraftIntent) {
+        if (state.value.isAiLoading) return
+        when (intent) {
+            is DraftIntent.PhotosChanged -> setImageList(intent.photos)
+            DraftIntent.Generate -> generateDraftFromImages(photos)
+            DraftIntent.EditPhotos -> _state.value = state.value.copy(aiDraft = null, error = "")
+        }
     }
 
     // Dynamic category-field values (AI pre-fills + user edits). Held in the VM
@@ -91,7 +95,7 @@ class AddProductScreenViewModel @Inject constructor(
     var dynamicViewData by mutableStateOf(mapOf<String, DynamicViewData>())
     // The category detail id dynamicViewData was built for; a different id means
     // the fields must be rebuilt for the new category.
-    var dynamicViewDataCategoryId by mutableStateOf<Int?>(null)
+    private var dynamicViewDataCategoryId: Int? = null
 
 
     private fun clearStoredValues() {
@@ -108,14 +112,23 @@ class AddProductScreenViewModel @Inject constructor(
     val state: State<AddProductScreenState> = _state
 
 
-    fun getCategoryDerails(categoryId: Int) {
-        categoryMainUseCase.invoke(
+    private var categoryJob: Job? = null
+
+    fun loadCategoryDetails(categoryId: Int) {
+        state.value.categoryDetail?.takeIf { it.id == categoryId }?.let {
+            initializeFields(it)
+            return
+        }
+        categoryJob?.cancel()
+        _state.value = state.value.copy(categoryDetail = null, error = "")
+        categoryJob = categoryMainUseCase.invoke(
             categoryId = categoryId
         ).onEach { result ->
             when (result) {
                 // copy() (not a fresh state) so the AI draft / loading flags survive
                 // loading a category's detail in the AI review flow.
                 is Resource.Success -> {
+                    result.data?.let(::initializeFields)
                     _state.value = _state.value.copy(
                         categoryDetail = result.data,
                         isLoading = false
@@ -136,6 +149,12 @@ class AddProductScreenViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
+
+    private fun initializeFields(detail: ModelLeak) {
+        if (dynamicViewDataCategoryId == detail.id && dynamicViewData.isNotEmpty()) return
+        dynamicViewData = listingFields(detail.parameters, state.value.aiDraft?.postParams.orEmpty())
+        dynamicViewDataCategoryId = detail.id
+    }
 
     fun postNewProduct(
         token: String = SharedPref.deviceToken,
@@ -285,39 +304,15 @@ class AddProductScreenViewModel @Inject constructor(
         }
     }
 
-    private fun convertFilesToMultipart(files: List<File>): List<MultipartBody.Part> {
-        val fileParts: MutableList<MultipartBody.Part> = mutableListOf()
-
-        for (file in files) {
-            val requestBody = RequestBody.create("image/*".toMediaTypeOrNull(), file)
-            val filePart = MultipartBody.Part.createFormData("files", file.name, requestBody)
-            fileParts.add(filePart)
-        }
-
-        return fileParts
-    }
-
     private fun createPostParamsRequestBody(postParams: List<PostParamDTO>): RequestBody {
         val json = Gson().toJson(postParams)
-        return RequestBody.create("application/json".toMediaTypeOrNull(), json)
+        return json.toRequestBody("application/json".toMediaTypeOrNull())
     }
 
-//    private fun createAddressParamRequestBody(postParams: MapScreenData): RequestBody {
-//        val json = Gson().toJson(postParams)
-//        return json.toRequestBody("application/json".toMediaTypeOrNull())
-//    }
-
-
-    /**
-     * Sends the picked photos to the AI, then pre-fills title + description and
-     * stores the suggested post params (the screen merges those into the dynamic
-     * fields by code). Runs off the UI thread; never blocks anything.
-     */
-    fun generateDraftFromImages(
+    private fun generateDraftFromImages(
         images: List<ImageUrl>,
         token: String = SharedPref.deviceToken,
         lang: String = SharedPref.language.ifBlank { "uz" },
-        onComplete: (Boolean) -> Unit = {}
     ) {
         if (images.isEmpty()) return
         // Flip the loading state BEFORE the (slow) image compression so the
@@ -335,10 +330,9 @@ class AddProductScreenViewModel @Inject constructor(
                     isAiLoading = false,
                     error = application.getString(R.string.couldnt_read_images)
                 )
-                onComplete(false)
                 return@launch
             }
-            aiListingDraftUseCase(token, fileParts, lang).onEach { result ->
+            aiListingDraftUseCase(token, fileParts, lang).collect { result ->
                 when (result) {
                     is Resource.Loading -> {
                         _state.value = _state.value.copy(isAiLoading = true, error = "")
@@ -351,15 +345,16 @@ class AddProductScreenViewModel @Inject constructor(
                         if (envelope?.success == true && response?.draft != null) {
                             response.draft.title?.let { titleValue.text = it }
                             response.draft.description?.let { descriptionVM.text = it }
+                            // A fresh generation may use the same category but a different item.
+                            dynamicViewData = emptyMap()
+                            dynamicViewDataCategoryId = null
                             _state.value = _state.value.copy(isAiLoading = false, aiDraft = response)
-                            onComplete(true)
                         } else {
                             _state.value = _state.value.copy(
                                 isAiLoading = false,
-                                error = envelope?.message ?: "AI couldn't generate a draft.",
+                                error = envelope?.message ?: application.getString(R.string.something_went_wrong),
                                 aiLimitReached = envelope?.code == "AI_LIMIT_REACHED"
                             )
-                            onComplete(false)
                         }
                     }
 
@@ -368,10 +363,9 @@ class AddProductScreenViewModel @Inject constructor(
                             isAiLoading = false,
                             error = result.message ?: "An unexpected error occurred"
                         )
-                        onComplete(false)
                     }
                 }
-            }.launchIn(viewModelScope)
+            }
         }
     }
 
@@ -415,36 +409,8 @@ class AddProductScreenViewModel @Inject constructor(
         _state.value = _state.value.copy(aiLimitReached = false, error = "")
     }
 
-    /**
-     * Reads each picked image via the content resolver (works for gallery + camera
-     * URIs on scoped storage), then compresses it. A file that can't be read or
-     * compressed is skipped / sent uncompressed instead of crashing the app.
-     */
-    private suspend fun compressImagesToParts(images: List<ImageUrl>): List<MultipartBody.Part> {
-        val contentResolver = application.contentResolver
-        val readyFiles = ArrayList<File>()
-        for (photoUri in images) {
-            val file = contentResolver.getFileFromUri(photoUri.uri, application) ?: continue
-            val ready = try {
-                Compressor.compress(application, file) {
-                    resolution(1600, 1600)
-                    quality(80)
-                    format(Bitmap.CompressFormat.JPEG)
-                    // Hard cap so no image ever goes up near-raw.
-                    size(700_000)
-                }.takeIf { it.exists() } ?: file
-            } catch (e: Exception) {
-                // Compressor can throw if the file isn't a decodable image — send the raw copy.
-                file
-            }
-            if (ready.exists()) {
-                readyFiles.add(ready)
-                // The raw copy is no longer needed once a compressed version exists.
-                if (ready != file) file.delete()
-            }
-        }
-        return convertFilesToMultipart(readyFiles)
-    }
+    private suspend fun compressImagesToParts(images: List<ImageUrl>) =
+        photoPreparer.prepare(images.map { it.uri })
 
     /**
      * Fetches a SQL-percentile price suggestion for the category (no AI cost).
@@ -457,22 +423,18 @@ class AddProductScreenViewModel @Inject constructor(
         onResult: (PriceSuggestionDTO?) -> Unit
     ) {
         viewModelScope.launch {
-            aiPriceSuggestionUseCase(categoryId, currency).onEach { result ->
+            aiPriceSuggestionUseCase(categoryId, currency).collect { result ->
                 when (result) {
                     is Resource.Success -> {
                         val envelope = result.data
-                        if (envelope?.success == true && envelope.data != null) {
-                            onResult(envelope.data)
-                        } else {
-                            onResult(null)
-                        }
+                        onResult(envelope?.takeIf { it.success }?.data)
                     }
 
                     is Resource.Error -> onResult(null)
 
                     is Resource.Loading -> { /* local loading handled in the UI */ }
                 }
-            }.launchIn(viewModelScope)
+            }
         }
     }
 

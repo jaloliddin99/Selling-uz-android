@@ -45,10 +45,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import uz.promo.selling.R
 
-// Gemini-ish accent palette used across the AI surfaces.
-private val aiBlue = Color(0xFF4285F4)
-private val aiPurple = Color(0xFF9B72F2)
-private val aiPink = Color(0xFFEA4C89)
+private val deepGreen = Color(0xFF07422F)
+private val emerald = Color(0xFF00734F)
+private val teal = Color(0xFF006264)
 
 /** Prominent gradient CTA that kicks off photo analysis. */
 @Composable
@@ -61,7 +60,7 @@ fun AiAutoFillButton(
     loadingText: String = stringResource(R.string.ai_analyzing_photos)
 ) {
     val background: Brush =
-        if (enabled) Brush.horizontalGradient(listOf(aiBlue, aiPurple, aiPink))
+        if (enabled) Brush.horizontalGradient(listOf(deepGreen, emerald, teal))
         else SolidColor(Color(0xFFBDBDBD))
 
     Box(
@@ -107,7 +106,7 @@ fun AiAnalyzingOverlay(modifier: Modifier = Modifier) {
         label = "ai_shift"
     )
     val sweep = Brush.linearGradient(
-        colors = listOf(aiBlue, aiPurple, aiPink, aiPurple, aiBlue),
+        colors = listOf(deepGreen, emerald, teal, emerald, deepGreen),
         start = Offset(shift - 1000f, 0f),
         end = Offset(shift, 0f)
     )
@@ -193,7 +192,7 @@ fun AiGeneratingOverlay(message: String = stringResource(R.string.ai_creating_li
                             .graphicsLayer { rotationZ = rotation }
                     ) {
                         drawArc(
-                            brush = Brush.sweepGradient(listOf(aiBlue, aiPurple, aiPink, aiBlue)),
+                            brush = Brush.sweepGradient(listOf(deepGreen, emerald, teal, deepGreen)),
                             startAngle = 0f,
                             sweepAngle = 300f,
                             useCenter = false,

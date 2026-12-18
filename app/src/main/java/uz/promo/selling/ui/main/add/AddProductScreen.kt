@@ -1,7 +1,6 @@
 package uz.promo.selling.ui.main.add
 
 import android.net.Uri
-import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,16 +33,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import uz.promo.selling.R
 import uz.promo.selling.ui.phone.PhoneVerifySheet
 import uz.promo.selling.utils.SharedPref
 import uz.promo.selling.data.remote.models.category.CategoryItem
 import uz.promo.selling.data.remote.models.post.PostParamDTO
-import uz.promo.selling.data.remote.models.post.PostValueDTO
 import uz.promo.selling.data.remote.models.post.toPostDto
 import uz.promo.selling.ui.TopAppBar
-import uz.promo.selling.ui.main.add.dynamic.DynamicViewData
+import uz.promo.selling.ui.main.add.dynamic.requiredFieldsReady
 import uz.promo.selling.ui.map.MapScreenData
 import uz.promo.selling.ui.theme.spacing
 import uz.promo.selling.utils.ComposeFileProvider
@@ -66,9 +64,8 @@ fun AddProductRoute(
     /** Non-null puts the wizard in edit mode for an existing post. */
     editInit: EditPostInit? = null
 ) {
-    // null = entry chooser, "AI" = AI flow (Phase 2/3), "MANUAL" = current wizard.
     // Editing skips the chooser — there is nothing to choose, the post already exists.
-    var mode by rememberSaveable { mutableStateOf<String?>(if (editInit != null) "MANUAL" else null) }
+    var mode by rememberSaveable { mutableStateOf(if (editInit != null) CreationMode.Manual else null) }
 
     // Seed the wizard from the post being edited. seedFromEdit is a one-shot, so
     // coming back from the map or category picker keeps the user's edits.
@@ -99,19 +96,19 @@ fun AddProductRoute(
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = stringResource(R.string.chat_page),
-            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+            title = stringResource(R.string.nav_add),
+            colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = Color.Transparent
             )
         )
         when (mode) {
             null -> CreatePostChooserView(
-                onCreateWithAi = { mode = "AI" },
-                onCreateManually = { mode = "MANUAL" },
+                onCreateWithAi = { mode = CreationMode.Ai },
+                onCreateManually = { mode = CreationMode.Manual },
                 modifier = modifier.weight(1f)
             )
 
-            "AI" -> AiCreateFlow(
+            CreationMode.Ai -> AiCreateFlow(
                 viewModel = addProductViewModel,
                 item = effectiveItem,
                 map = effectiveMap,
@@ -224,7 +221,7 @@ fun AddProductScreen(
 
     if (item != null) {
         LaunchedEffect(key1 = Unit) {
-            viewModel.getCategoryDerails(item.id)
+            viewModel.loadCategoryDetails(item.id)
         }
     }
 
@@ -270,55 +267,6 @@ fun AddProductScreen(
     val descriptionFocusRequester = remember { FocusRequester() }
     val paddingValues = WindowInsets.systemBars.asPaddingValues()
 
-    // Initialize dynamic view data from category details. Rebuild only when
-    // empty or when the loaded category actually changed — re-entering this
-    // screen (e.g. back from the map) must keep the user's values.
-    if (state.categoryDetail != null) {
-        val params = state.categoryDetail.parameters
-        if (dynamicViewData.isEmpty() || viewModel.dynamicViewDataCategoryId != state.categoryDetail.id) {
-            viewModel.dynamicViewDataCategoryId = state.categoryDetail.id
-            dynamicViewData = params.associateBy(
-                keySelector = { it.code },
-                valueTransform = {
-                    DynamicViewData(
-                        isRequired = it.validation.is_required,
-                        isValid = false,
-                        code = it.code,
-                        label_ru = it.label_ru,
-                        label_uz = it.label_uz,
-                        type = it.type,
-                        post_value = listOf(
-                            PostValueDTO(
-                                label_uz = "",
-                                label_ru = "",
-                                key = ""
-                            )
-                        ),
-                        unit = null
-                    )
-                }
-            )
-        }
-    }
-
-    // Merge AI-suggested params into the dynamic fields (best-effort, matched by
-    // code). Codes that don't belong to the chosen category are simply ignored.
-    LaunchedEffect(state.aiDraft) {
-        val params = state.aiDraft?.postParams
-        if (params.isNullOrEmpty() || dynamicViewData.isEmpty()) return@LaunchedEffect
-        val merged = dynamicViewData.toMutableMap()
-        params.forEach { p ->
-            merged[p.code]?.let { existing ->
-                merged[p.code] = existing.copy(
-                    post_value = p.post_value,
-                    unit = p.param_unit,
-                    isValid = true
-                )
-            }
-        }
-        dynamicViewData = merged
-    }
-
     // Per-step validation
     val isStep1Valid = item != null && item.id != -1 && map != null
     val isStep2Valid = productTitleState.isValid && productDescriptionState.isValid
@@ -327,7 +275,8 @@ fun AddProductScreen(
     // photo correctly blocks submit.
     val isStep3Valid = galleryImageUri.isNotEmpty()
             && galleryImageUri.size < 10
-            && dynamicDataCorrect(dynamicViewData, viewModel.negotiable)
+            && item?.id != null && state.categoryDetail?.id == item.id
+            && dynamicViewData.requiredFieldsReady(viewModel.negotiable)
     val isSubmitEnabled = isStep1Valid && isStep2Valid && isStep3Valid
 
     val isNextEnabled = when (currentStep) {
@@ -344,7 +293,7 @@ fun AddProductScreen(
             item!!.id,
             galleryImageUri,
             map!!,
-            getOnlyValidOptions(dynamicViewData).map { it.toPostDto() }
+            dynamicViewData.values.filter { it.isValid }.map { it.toPostDto() }
         )
     }
 
@@ -495,31 +444,4 @@ fun AddProductScreen(
     if (state.error.isNotEmpty()) {
         Toast.makeText(context, localizedError(context, state.error), Toast.LENGTH_SHORT).show()
     }
-}
-
-/**
- * @param negotiable when true the price field is hidden, so requiring it would
- *   leave Publish permanently disabled with nothing on screen to fix.
- */
-private fun dynamicDataCorrect(map: Map<String, DynamicViewData>, negotiable: Boolean): Boolean {
-    map.forEach { (s, dynamicViewData) ->
-        if (negotiable && dynamicViewData.code == "price") return@forEach
-        if (dynamicViewData.isRequired) {
-            if (!dynamicViewData.isValid) {
-                Log.d(
-                    "TAG",
-                    "dynamicDataCorrecdawdawdkjjanwd, $s, ${dynamicViewData.label_uz}, ${dynamicViewData.post_value}"
-                )
-                return false
-            }
-        }
-    }
-    return true
-}
-
-private fun getOnlyValidOptions(map: Map<String, DynamicViewData>): List<DynamicViewData> {
-    val newList = map.values.toList().filter {
-        it.isValid
-    }
-    return newList
 }

@@ -1,5 +1,6 @@
 package uz.promo.selling.domain.useCase
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import uz.promo.selling.data.remote.models.leak.ModelLeak
@@ -23,10 +24,12 @@ class CategoryMainUseCase @Inject constructor(
                     )
                 )
             )
-        } catch (e: Exception) {
-            emit(Resource.Error(e.localizedMessage ?: "An unexpected error occured"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             emit(Resource.Error("Couldn't reach server. Check your internet connection."))
+        } catch (e: Exception) {
+            emit(Resource.Error(e.localizedMessage ?: "An unexpected error occurred"))
         }
     }
 }
