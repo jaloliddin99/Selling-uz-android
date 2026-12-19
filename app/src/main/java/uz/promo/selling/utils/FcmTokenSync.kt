@@ -1,36 +1,28 @@
 package uz.promo.selling.utils
 
 import android.content.Context
-import com.google.firebase.messaging.FirebaseMessaging
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import uz.promo.selling.AppFirebaseMessagingService
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import uz.promo.selling.data.worker.PushTokenWorker
 
 /**
- * Sends the current FCM token to the backend so pushes can reach this user.
- * Must run right after EVERY successful login: the token is generated at
- * install time (while logged out), so the app-startup sync alone misses the
- * fresh-install -> login flow and the user never receives notifications.
+ * Keeps the server in step with who is logged in on this phone. Must run after every
+ * login and logout, and whenever Firebase issues a new token.
+ *
+ * A job rather than a plain call, so that logging out without internet still stops the
+ * old account's notifications once the phone is online again. The job looks at the session
+ * when it runs, and a newer one replaces it, so a late logout can't undo a newer login.
  */
 object FcmTokenSync {
 
     fun sync(context: Context) {
-        if (SharedPref.deviceToken.isBlank()) return
-        val api = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            AppFirebaseMessagingService.ApiEntryPoint::class.java
-        ).apiInterface()
-
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            SharedPref.fcmToken = token
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    api.sendFcmToken(body = mapOf("fcmToken" to token))
-                } catch (_: Exception) {
-                }
-            }
-        }
+        val work = OneTimeWorkRequestBuilder<PushTokenWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(PushTokenWorker.WORK_NAME, ExistingWorkPolicy.REPLACE, work)
     }
 }

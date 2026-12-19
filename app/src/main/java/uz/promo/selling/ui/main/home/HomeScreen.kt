@@ -27,6 +27,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import kotlinx.coroutines.launch
+import uz.promo.selling.ui.auth.prompt.LoginReason
+import uz.promo.selling.ui.auth.prompt.ReloadOnSessionChange
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.getPublicProducts.Content
 import uz.promo.selling.domain.repository.BrowseArea
@@ -44,10 +46,12 @@ fun HomeRoute(
     onNotificationClick: () -> Unit,
     searchBarModifier: Modifier,
     postImageModifier: @Composable (Int) -> Modifier,
-    onLoginRequired: () -> Unit,
+    onLoginRequired: (LoginReason) -> Unit,
 ) {
     val state by homeViewModel.state.collectAsStateWithLifecycle()
     val products = homeViewModel.productsFlow.collectAsLazyPagingItems()
+    // The feed marks the listings this account has saved.
+    ReloadOnSessionChange { products.refresh() }
     val host = remember { SnackbarHostState() }
     val owner = LocalLifecycleOwner.current
     val context = LocalContext.current
@@ -59,7 +63,7 @@ fun HomeRoute(
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             homeViewModel.effects.collect { effect ->
                 when (effect) {
-                    HomeEffect.SignIn -> signIn()
+                    HomeEffect.SignIn -> signIn(LoginReason.SaveListing)
                     HomeEffect.ChooseArea -> chooseArea()
                     else -> {
                         val message = when (effect) {
@@ -108,7 +112,7 @@ private fun BrowseFeed(
     onProduct: (Int) -> Unit,
     imageModifier: @Composable (Int) -> Modifier,
     onMap: () -> Unit,
-    onLoginRequired: () -> Unit,
+    onLoginRequired: (LoginReason) -> Unit,
 ) {
     val grid = rememberLazyGridState()
     val refresh = products.loadState.refresh
@@ -135,7 +139,7 @@ private fun BrowseFeed(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 90.dp + bottom),
         ) {
-            item(key = "browse", span = { GridItemSpan(maxLineSpan) }) { BrowseControls(state, accept, onLoginRequired) }
+            item(key = "browse", span = { GridItemSpan(maxLineSpan) }) { BrowseControls(state, accept) { onLoginRequired(LoginReason.SaveSearch) } }
             if (refresh is LoadState.Error) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     FeedNotice(R.string.browse_failed, R.string.browse_retry, products::retry)

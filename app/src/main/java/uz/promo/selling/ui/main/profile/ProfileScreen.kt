@@ -91,6 +91,9 @@ import coil.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import uz.promo.selling.ui.auth.prompt.LocalSession
+import uz.promo.selling.ui.auth.prompt.ReloadOnSessionChange
+import uz.promo.selling.ui.isUserLoggedIn
 import uz.promo.selling.BuildConfig
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.getProfile.User
@@ -112,6 +115,7 @@ import uz.promo.selling.utils.SharedPref
 import uz.promo.selling.ui.phone.PhoneVerifySheet
 import uz.promo.selling.utils.appLanguageName
 import uz.promo.selling.utils.appLanguageNameRes
+import uz.promo.selling.utils.endSession
 import uz.promo.selling.utils.reverseAppLanguageName
 import uz.promo.selling.utils.runTimePermission.RunTimePermission
 
@@ -123,7 +127,8 @@ fun ProfileRoute(
     toUpdatePassword: () -> Unit,
     refreshProfile: Boolean = false,
     toForgotPassword: (Boolean) -> Unit,
-    goToRegistration: () -> Unit,
+    onLogin: () -> Unit,
+    onLoggedOut: () -> Unit,
     restartApp: () -> Unit,
     toNotifications: () -> Unit = {},
     toNotificationSettings: () -> Unit = {},
@@ -131,6 +136,7 @@ fun ProfileRoute(
     toPremium: () -> Unit = {},
     onSettingsClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val viewModel = hiltViewModel<ProfileViewModel>()
     val state = viewModel.state.value
     LaunchedEffect(refreshProfile) {
@@ -138,6 +144,8 @@ fun ProfileRoute(
             viewModel.refresh()
         }
     }
+    ReloadOnSessionChange { viewModel.refresh() }
+    val signedIn = remember(LocalSession.current) { isUserLoggedIn() }
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
             title = stringResource(R.string.profile),
@@ -147,6 +155,17 @@ fun ProfileRoute(
                 containerColor = Color.Transparent
             )
         )
+        if (!signedIn) {
+            GuestProfile(
+                onLogin = onLogin,
+                onAppearance = onSettingsClick,
+                onNotificationSettings = toNotificationSettings,
+                onHelp = toHelp,
+                onLanguageChanged = restartApp,
+                modifier = modifier.weight(1f)
+            )
+            return@Column
+        }
         ProfileScreen(
             modifier = modifier.weight(1f),
             state = state,
@@ -154,8 +173,13 @@ fun ProfileRoute(
             toUpdateProfile = toUpdateProfile,
             toUpdatePassword = toUpdatePassword,
             toForgotPassword = toForgotPassword,
-            goToRegistration = goToRegistration,
-            onLogOut = { viewModel.clearLocalUserData() },
+            onLogOut = {
+                // Preferences AND device-local history — otherwise the next
+                // account inherits this one's recent searches.
+                viewModel.clearLocalUserData()
+                endSession(context)
+                onLoggedOut()
+            },
             uploadImage = {
                 viewModel.updateProfileImage(it)
             },
@@ -176,8 +200,6 @@ fun ProfileScreen(
     toUpdateProfile: () -> Unit,
     toUpdatePassword: () -> Unit,
     toForgotPassword: (Boolean) -> Unit,
-    goToRegistration: () -> Unit,
-    /** Clears device-local data for the signing-out account. */
     onLogOut: () -> Unit = {},
     uploadImage: (ImageUrl) -> Unit,
     restartApp: () -> Unit,
@@ -329,7 +351,11 @@ fun ProfileScreen(
                 AppLanguage(restartApp)
             }
             ProfileSection(title = stringResource(id = R.string.section_my_content)) {
-                ProfileSettingsAndPosts(toMyProducts)
+                ProfileColumnItem(
+                    imageVector = Icons.Filled.AddToPhotos,
+                    title = stringResource(id = R.string.my_orders),
+                    onItemClicked = toMyProducts
+                )
             }
             ProfileSection(title = stringResource(id = R.string.section_account)) {
                 ProfileUpdatePasswordAndProfile(
@@ -344,13 +370,7 @@ fun ProfileScreen(
             }
             ProfileSection(title = stringResource(id = R.string.section_log_out)) {
                 LogOut(
-                    logOut = {
-                        // Preferences AND device-local history — otherwise the next
-                        // account inherits this one's recent searches.
-                        onLogOut()
-                        SharedPref.clear()
-                        goToRegistration.invoke()
-                    },
+                    logOut = onLogOut,
                     forgotPassword = { toForgotPassword(false) }
                 )
             }
@@ -616,34 +636,6 @@ fun ProfileUpdatePasswordAndProfile(
             imageVector = Icons.Filled.NotificationsActive,
             title = stringResource(id = R.string.notif_settings),
             onItemClicked = toNotificationSettings
-        )
-    }
-}
-
-@Composable
-fun ProfileSettingsAndPosts(
-    toMyProducts: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        ProfileColumnItem(
-            imageVector = Icons.Filled.Settings,
-            title = stringResource(id = R.string.profile_settings),
-            onItemClicked = {
-
-            }
-        )
-        Divider(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .clip(CircleShape),
-            thickness = 0.5.dp
-        )
-        ProfileColumnItem(
-            imageVector = Icons.Filled.AddToPhotos,
-            title = stringResource(id = R.string.my_orders),
-            onItemClicked = toMyProducts
         )
     }
 }

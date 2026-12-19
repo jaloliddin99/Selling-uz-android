@@ -65,7 +65,6 @@
     <string name="categories">Категории объявлений</string>
 
     <string name="app_language">Язык приложения</string>
-    <string name="profile_settings">Настройки профиля</string>
     <string name="my_orders">Мои посты</string>
     <string name="notification_settings">Управление уведомлениями</string>
     <string name="about_app">О приложении</string>
@@ -457,4 +456,20 @@
     <string name="phone_verify_profile">Подтвердить номер телефона</string>
     <string name="phone_verify_failed">Не удалось подтвердить. Вы всё равно можете опубликовать объявление.</string>
     <string name="phone_code_open_telegram">Открыть Telegram</string>
+    <string name="login_reason_account">Войдите в аккаунт</string>
+    <string name="login_reason_my_stuff">Войдите, чтобы видеть избранное и свои объявления</string>
+    <string name="login_reason_post">Войдите, чтобы подать объявление</string>
+    <string name="login_reason_chats">Войдите, чтобы открыть переписку</string>
+    <string name="login_reason_notifications">Войдите, чтобы видеть уведомления</string>
+    <string name="login_reason_message">Войдите, чтобы написать продавцу</string>
+    <string name="login_reason_save_listing">Войдите, чтобы сохранять объявления</string>
+    <string name="login_reason_save_search">Войдите, чтобы сохранять поиски</string>
+    <string name="login_reason_expired">Сеанс завершён. Войдите снова</string>
+    <string name="login_keep_browsing">Смотреть объявления можно и без аккаунта.</string>
+    <string name="login_with_email">Войти по email</string>
+    <string name="login_create_account">Создать аккаунт</string>
+    <string name="login_action">Войти</string>
+    <string name="guest_title">Вы зашли как гость</string>
+    <string name="guest_body">Войдите, чтобы подавать объявления, переписываться с продавцами и сохранять понравившееся.</string>
+    <string name="notif_guest_notice">Войдите, чтобы настроить уведомления о сообщениях, сохранённых поисках и ваших объявлениях.</string>
 </resources>

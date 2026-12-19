@@ -64,7 +64,6 @@
     <string name="categories">Post Categories</string>
 
     <string name="app_language">App language</string>
-    <string name="profile_settings">Profile settings</string>
     <string name="my_orders">My posts</string>
     <string name="notification_settings">Manage notifications</string>
     <string name="about_app">About app</string>
@@ -456,4 +455,20 @@
     <string name="phone_verify_profile">Verify phone number</string>
     <string name="phone_verify_failed">Could not verify right now. You can still post.</string>
     <string name="phone_code_open_telegram">Open Telegram</string>
+    <string name="login_reason_account">Log in to your account</string>
+    <string name="login_reason_my_stuff">Log in to see your saved items and ads</string>
+    <string name="login_reason_post">Log in to post an ad</string>
+    <string name="login_reason_chats">Log in to see your chats</string>
+    <string name="login_reason_notifications">Log in to see your notifications</string>
+    <string name="login_reason_message">Log in to message the seller</string>
+    <string name="login_reason_save_listing">Log in to save listings</string>
+    <string name="login_reason_save_search">Log in to save searches</string>
+    <string name="login_reason_expired">You’ve been logged out. Log in again</string>
+    <string name="login_keep_browsing">You can keep browsing without an account.</string>
+    <string name="login_with_email">Log in with email</string>
+    <string name="login_create_account">Create an account</string>
+    <string name="login_action">Log in</string>
+    <string name="guest_title">You’re browsing as a guest</string>
+    <string name="guest_body">Log in to post ads, chat with sellers and keep your saved items.</string>
+    <string name="notif_guest_notice">Log in to choose notifications about chats, saved searches and your ads.</string>
 </resources>

@@ -104,6 +104,11 @@ class GoogleAuthViewModel @Inject constructor(
         }
     }
 
+    /** The outcome is an event: kept, it would replay the next time a login screen opens. */
+    fun consumeOutcome() {
+        _state.value = GoogleAuthState()
+    }
+
     /**
      * The complete-profile route gets its own ViewModel instance (it is scoped to
      * that nav back-stack entry), so the prefill captured during sign-in is not

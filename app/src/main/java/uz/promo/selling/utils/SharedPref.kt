@@ -52,4 +52,19 @@ object SharedPref: KotprefModel() {
     // don't realise search and "near you" are radius-based.
     var radiusHintShown by booleanPref(false)
 
+    /**
+     * Forgets the account but keeps what belongs to the device (language, location,
+     * news opt-out): the app goes on as a guest after logging out.
+     */
+    fun clearAccount() {
+        deviceToken = ""
+        refreshToken = ""
+        loginTime = 0L
+        userId = -1
+        phoneNumber = ""
+        pendingBoostOrderId = 0L
+        pendingPremiumOrderId = 0L
+        interestsCardDismissed = false
+    }
+
 }

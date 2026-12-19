@@ -527,6 +527,10 @@ interface ApiInterface {
         @Header("Authorization") token: String = SharedPref.deviceToken,
     ): GenericModel<Any>
 
+    // Logging out: no Authorization, the push token itself proves whose phone it is.
+    @POST("user/fcm-token/detach")
+    suspend fun detachFcmToken(@Body body: Map<String, String>): GenericModel<Any>
+
     // Public seller header (name/avatar/premium) — no auth required.
     @GET("user/public/{userId}")
     suspend fun getPublicUser(

@@ -107,6 +107,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
+import uz.promo.selling.ui.auth.prompt.LocalSession
+import uz.promo.selling.ui.auth.prompt.LoginReason
 import uz.promo.selling.BuildConfig
 import uz.promo.selling.R
 import uz.promo.selling.data.remote.models.showProducts.PostDetailsData
@@ -132,7 +134,7 @@ fun ProductDetailsRoute(
     onEditClicked: (Int) -> Unit,
     navigateBack: () -> Unit,
     goToMapsPage: (lat: Double, lon: Double) -> Unit,
-    onLoginRequired: () -> Unit = {},
+    onLoginRequired: (LoginReason) -> Unit = {},
     navigateToChat: (Long) -> Unit = {},
     onSellerClicked: (Int) -> Unit = {},
     imageSharedModifier: Modifier = Modifier
@@ -145,7 +147,7 @@ fun ProductDetailsRoute(
     // Reload whenever the screen comes back to the foreground, so returning from
     // the edit wizard shows the saved changes instead of the stale copy.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    LaunchedEffect(productId, lifecycleOwner) {
+    LaunchedEffect(productId, lifecycleOwner, LocalSession.current) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             detailsViewModel.getProductDetail(
                 id = productId,
@@ -170,7 +172,7 @@ fun ProductDetailsRoute(
         onSimilarItemClicked = onSimilarItemClicked,
         onItemClicked = {
             if (SharedPref.deviceToken.isEmpty()) {
-                onLoginRequired()
+                onLoginRequired(LoginReason.SaveListing)
             } else {
                 detailsViewModel.likePost(it)
             }
@@ -185,7 +187,7 @@ fun ProductDetailsRoute(
             val pid = state.registerMain?.id
             if (pid != null) {
                 if (SharedPref.deviceToken.isEmpty()) {
-                    onLoginRequired()
+                    onLoginRequired(LoginReason.MessageSeller)
                 } else {
                     chatStartViewModel.start(
                         postId = pid,

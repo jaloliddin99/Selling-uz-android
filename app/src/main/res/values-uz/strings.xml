@@ -65,7 +65,6 @@
     <string name="categories">E\'lon kategoriyalari</string>
 
     <string name="app_language">Ilmiy tili</string>
-    <string name="profile_settings">Profil sozlamalari</string>
     <string name="my_orders">Mening e\'lonlarim</string>
     <string name="notification_settings">Bildirishnomalarni boshqarish</string>
     <string name="about_app">Dastur haqida</string>
@@ -458,4 +457,20 @@
     <string name="phone_verify_profile">Telefon raqamini tasdiqlash</string>
     <string name="phone_verify_failed">Hozir tasdiqlab boʻlmadi. Eʼlon joylashda davom etishingiz mumkin.</string>
     <string name="phone_code_open_telegram">Telegramni ochish</string>
+    <string name="login_reason_account">Hisobingizga kiring</string>
+    <string name="login_reason_my_stuff">Saqlanganlar va eʼlonlaringizni koʻrish uchun kiring</string>
+    <string name="login_reason_post">Eʼlon berish uchun kiring</string>
+    <string name="login_reason_chats">Yozishmalarni koʻrish uchun kiring</string>
+    <string name="login_reason_notifications">Bildirishnomalarni koʻrish uchun kiring</string>
+    <string name="login_reason_message">Sotuvchiga yozish uchun kiring</string>
+    <string name="login_reason_save_listing">Eʼlonlarni saqlash uchun kiring</string>
+    <string name="login_reason_save_search">Qidiruvni saqlash uchun kiring</string>
+    <string name="login_reason_expired">Hisobdan chiqdingiz. Qaytadan kiring</string>
+    <string name="login_keep_browsing">Eʼlonlarni hisobsiz ham koʻrishingiz mumkin.</string>
+    <string name="login_with_email">Email orqali kirish</string>
+    <string name="login_create_account">Hisob yaratish</string>
+    <string name="login_action">Kirish</string>
+    <string name="guest_title">Siz mehmon sifatida kirdingiz</string>
+    <string name="guest_body">Eʼlon berish, sotuvchilar bilan yozishish va yoqqanlarini saqlash uchun kiring.</string>
+    <string name="notif_guest_notice">Xabarlar, saqlangan qidiruvlar va eʼlonlaringiz haqidagi bildirishnomalarni sozlash uchun kiring.</string>
 </resources>

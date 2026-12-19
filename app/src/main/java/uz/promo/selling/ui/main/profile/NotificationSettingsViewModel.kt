@@ -37,7 +37,7 @@ class NotificationSettingsViewModel @Inject constructor(
         load()
     }
 
-    private fun load() {
+    fun load() {
         if (SharedPref.deviceToken.isBlank()) return
         isLoading = true
         viewModelScope.launch {

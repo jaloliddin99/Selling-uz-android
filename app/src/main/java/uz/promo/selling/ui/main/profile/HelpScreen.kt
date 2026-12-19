@@ -49,6 +49,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material3.OutlinedButton
+import uz.promo.selling.ui.auth.prompt.LocalSession
+import uz.promo.selling.ui.isUserLoggedIn
 import uz.promo.selling.R
 import uz.promo.selling.ui.TopAppBar
 import uz.promo.selling.ui.theme.robotoFontFamily
@@ -59,10 +64,7 @@ fun HelpRoute(
     onBackClick: () -> Unit,
     viewModel: HelpViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
-    var message by rememberSaveable { mutableStateOf("") }
-    val sentOk = stringResource(R.string.support_sent_ok)
-    val failed = stringResource(R.string.something_went_wrong)
+    val signedIn = remember(LocalSession.current) { isUserLoggedIn() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -127,64 +129,94 @@ fun HelpRoute(
                 modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
             )
 
-            TextField(
-                value = message,
-                onValueChange = { message = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp),
-                placeholder = { Text(stringResource(R.string.support_hint), fontSize = 14.sp) },
-                shape = RoundedCornerShape(14.dp),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                )
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
-                onClick = {
-                    viewModel.send(message) { ok ->
-                        Toast.makeText(context, if (ok) sentOk else failed, Toast.LENGTH_SHORT).show()
-                        if (ok) message = ""
-                    }
-                },
-                enabled = !viewModel.sending && message.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                if (viewModel.sending) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.support_send),
-                        fontFamily = robotoFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                }
-            }
+            if (signedIn) SupportForm(viewModel) else SupportEmail()
 
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
+
+@Composable
+private fun SupportForm(viewModel: HelpViewModel) {
+    val context = LocalContext.current
+    var message by rememberSaveable { mutableStateOf("") }
+    val sentOk = stringResource(R.string.support_sent_ok)
+    val failed = stringResource(R.string.something_went_wrong)
+
+    TextField(
+        value = message,
+        onValueChange = { message = it },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(140.dp),
+        placeholder = { Text(stringResource(R.string.support_hint), fontSize = 14.sp) },
+        shape = RoundedCornerShape(14.dp),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        colors = TextFieldDefaults.colors(
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        )
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    Button(
+        onClick = {
+            viewModel.send(message) { ok ->
+                Toast.makeText(context, if (ok) sentOk else failed, Toast.LENGTH_SHORT).show()
+                if (ok) message = ""
+            }
+        },
+        enabled = !viewModel.sending && message.isNotBlank(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        if (viewModel.sending) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Send,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.support_send),
+                fontFamily = robotoFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            )
+        }
+    }
+}
+
+/** The form is tied to an account on the server, so a guest writes from their own mail app. */
+@Composable
+private fun SupportEmail() {
+    val context = LocalContext.current
+    OutlinedButton(
+        onClick = {
+            val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL"))
+            runCatching { context.startActivity(mail) }.onFailure {
+                Toast.makeText(context, SUPPORT_EMAIL, Toast.LENGTH_LONG).show()
+            }
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp),
+        shape = RoundedCornerShape(14.dp)
+    ) { Text(SUPPORT_EMAIL) }
+}
+
+private const val SUPPORT_EMAIL = "support@selling.uz"
 
 @Composable
 private fun FaqItem(

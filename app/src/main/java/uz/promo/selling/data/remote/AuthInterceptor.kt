@@ -5,6 +5,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import uz.promo.selling.utils.AuthEvent
 import uz.promo.selling.utils.SharedPref
 import org.json.JSONObject
@@ -56,16 +57,19 @@ class AuthInterceptor : Interceptor {
                     // during a deploy), NOT that the session is invalid — keep
                     // the tokens and let the caller surface a server error.
                     if (refreshCode >= 500) {
-                        return response.newBuilder().code(refreshCode).build()
+                        return response.withoutBody(refreshCode)
                     }
                 }
-                // Refresh definitively rejected - session expired, redirect to login
+                // Refresh definitively rejected - session expired, go on as a guest
                 AuthEvent.emitUnauthorized()
-                return response.newBuilder().code(401).build()
+                return response.withoutBody(401)
             }
             // User not logged in, just return the 401 response without redirecting
             return response
         }
         return response
     }
+
+    /** The original body was closed to make room for the refresh call; reading it again crashes the app. */
+    private fun Response.withoutBody(code: Int) = newBuilder().code(code).body("".toResponseBody()).build()
 }

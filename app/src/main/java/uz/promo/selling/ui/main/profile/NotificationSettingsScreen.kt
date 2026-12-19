@@ -24,6 +24,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
+import uz.promo.selling.ui.auth.prompt.LocalSession
+import uz.promo.selling.ui.auth.prompt.ReloadOnSessionChange
+import uz.promo.selling.ui.isUserLoggedIn
 import uz.promo.selling.R
 import uz.promo.selling.ui.TopAppBar
 import uz.promo.selling.ui.theme.robotoFontFamily
@@ -32,8 +39,11 @@ import uz.promo.selling.utils.FreeLoading
 @Composable
 fun NotificationSettingsRoute(
     onBackClick: () -> Unit,
+    onLogin: () -> Unit,
     viewModel: NotificationSettingsViewModel = hiltViewModel()
 ) {
+    val signedIn = remember(LocalSession.current) { isUserLoggedIn() }
+    ReloadOnSessionChange { viewModel.load() }
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
             title = stringResource(R.string.notif_settings),
@@ -48,26 +58,7 @@ fun NotificationSettingsRoute(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            PrefRow(
-                title = stringResource(R.string.channel_chat),
-                subtitle = stringResource(R.string.channel_chat_desc),
-                checked = viewModel.chat,
-                onChange = { viewModel.setPref("chat", it) }
-            )
-            PrefDivider()
-            PrefRow(
-                title = stringResource(R.string.channel_search),
-                subtitle = stringResource(R.string.channel_search_desc),
-                checked = viewModel.search,
-                onChange = { viewModel.setPref("search", it) }
-            )
-            PrefDivider()
-            PrefRow(
-                title = stringResource(R.string.channel_my_ads),
-                subtitle = stringResource(R.string.channel_my_ads_desc),
-                checked = viewModel.myAds,
-                onChange = { viewModel.setPref("myAds", it) }
-            )
+            if (signedIn) AccountPrefs(viewModel) else GuestNotice(onLogin)
             PrefDivider()
             PrefRow(
                 title = stringResource(R.string.channel_news),
@@ -78,6 +69,50 @@ fun NotificationSettingsRoute(
         }
     }
     FreeLoading(viewModel.isLoading)
+}
+
+/** Kept on the server, so they need an account. */
+@Composable
+private fun AccountPrefs(viewModel: NotificationSettingsViewModel) {
+    PrefRow(
+        title = stringResource(R.string.channel_chat),
+        subtitle = stringResource(R.string.channel_chat_desc),
+        checked = viewModel.chat,
+        onChange = { viewModel.setPref("chat", it) }
+    )
+    PrefDivider()
+    PrefRow(
+        title = stringResource(R.string.channel_search),
+        subtitle = stringResource(R.string.channel_search_desc),
+        checked = viewModel.search,
+        onChange = { viewModel.setPref("search", it) }
+    )
+    PrefDivider()
+    PrefRow(
+        title = stringResource(R.string.channel_my_ads),
+        subtitle = stringResource(R.string.channel_my_ads_desc),
+        checked = viewModel.myAds,
+        onChange = { viewModel.setPref("myAds", it) }
+    )
+}
+
+@Composable
+private fun GuestNotice(onLogin: () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Text(
+            text = stringResource(R.string.notif_guest_notice),
+            fontFamily = robotoFontFamily,
+            fontSize = 15.sp
+        )
+        TextButton(
+            onClick = onLogin,
+            contentPadding = PaddingValues(0.dp),
+            // Without the default minimum width the label lines up with the text above.
+            modifier = Modifier.defaultMinSize(minWidth = 1.dp)
+        ) {
+            Text(stringResource(R.string.login_action))
+        }
+    }
 }
 
 @Composable

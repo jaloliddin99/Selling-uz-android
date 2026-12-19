@@ -96,7 +96,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * Wipes device-local data belonging to the signing-out user. `SharedPref.clear()`
+     * Wipes device-local data belonging to the signing-out user. `SharedPref.clearAccount()`
      * only covers preferences — the Room search history is separate and would
      * otherwise show the previous account's searches to whoever logs in next.
      */
@@ -112,15 +112,17 @@ class ProfileViewModel @Inject constructor(
     val state: State<GetProfileState> = _state
 
     fun refresh(){
+        if (SharedPref.deviceToken.isBlank()) {
+            _state.value = GetProfileState()
+            return
+        }
         getProfile(
             token = SharedPref.deviceToken,
         )
     }
 
     init {
-        getProfile(
-            token = SharedPref.deviceToken,
-        )
+        refresh()
     }
 
     private fun getProfile(

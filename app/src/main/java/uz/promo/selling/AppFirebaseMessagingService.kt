@@ -8,32 +8,17 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import uz.promo.selling.data.remote.ApiInterface
 import uz.promo.selling.utils.ChatPresence
+import uz.promo.selling.utils.FcmTokenSync
 import uz.promo.selling.utils.SharedPref
 import androidx.core.net.toUri
 
 class AppFirebaseMessagingService : FirebaseMessagingService() {
 
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface ApiEntryPoint {
-        fun apiInterface(): ApiInterface
-    }
-
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         SharedPref.fcmToken = token
-        if (SharedPref.deviceToken.isNotBlank()) {
-            sendTokenToServer(token)
-        }
+        FcmTokenSync.sync(this)
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
@@ -128,21 +113,5 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(notificationId, notification)
-    }
-
-    private fun sendTokenToServer(token: String) {
-        val entryPoint = EntryPointAccessors.fromApplication(
-            applicationContext,
-            ApiEntryPoint::class.java
-        )
-        val apiInterface = entryPoint.apiInterface()
-
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                apiInterface.sendFcmToken(
-                    body = mapOf("fcmToken" to token)
-                )
-            } catch (_: Exception) {}
-        }
     }
 }

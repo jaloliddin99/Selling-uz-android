@@ -40,6 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +81,11 @@ import uz.promo.selling.ui.auth.forgotPassword.ForgotPasswordRoute
 import uz.promo.selling.ui.auth.forgotPassword.ResetPasswordRoute
 import uz.promo.selling.ui.auth.google.CompleteProfileScreen
 import uz.promo.selling.ui.auth.google.GoogleAuthViewModel
+import uz.promo.selling.ui.auth.google.GoogleSignInOutcome
 import uz.promo.selling.ui.auth.login.SignInRoute
+import uz.promo.selling.ui.auth.prompt.LocalSession
+import uz.promo.selling.ui.auth.prompt.LoginReason
+import uz.promo.selling.ui.auth.prompt.LoginSheetHost
 import uz.promo.selling.ui.auth.register.SignUpRoute
 import uz.promo.selling.ui.auth.verify.VerificationRoute
 import uz.promo.selling.ui.categoriesList.CategoriesRoute
@@ -118,7 +123,7 @@ import uz.promo.selling.ui.theme.LocalGradientColors
 import uz.promo.selling.utils.AuthEvent
 import uz.promo.selling.utils.FreeLoading
 import uz.promo.selling.utils.SharedPref
-import uz.promo.selling.utils.localizedError
+import uz.promo.selling.utils.endSession
 import kotlin.math.roundToInt
 
 private val BOTTOM_BAR_ROUTES = bottomTabs.map { it.screenRoute }.toSet()
@@ -139,16 +144,12 @@ fun MainScreenView(
     var addFlowActive by remember { mutableStateOf(false) }
     val showBottomBar = currentRoute in BOTTOM_BAR_ROUTES && !addFlowActive
 
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         AuthEvent.unauthorizedFlow.collect {
             if (SharedPref.deviceToken.isNotEmpty()) {
-                SharedPref.deviceToken = ""
-                SharedPref.refreshToken = ""
-                appState.navController.navigate(Screen.Welcome.route) {
-                    popUpTo(appState.navController.graph.id) {
-                        inclusive = true
-                    }
-                }
+                endSession(context)
+                appState.finishLogout(expired = true)
             }
         }
     }
@@ -163,6 +164,8 @@ fun MainScreenView(
             onDismiss = { showSettingsDialog = false },
         )
     }
+
+    LoginSheetHost(appState)
 
     val shouldShowGradientBackground =
         currentRoute == NavItems.Home.screenRoute
@@ -198,12 +201,14 @@ fun MainScreenView(
                             )
                             .hazeSource(state = hazeState)
                     ) {
-                        NavigationGraph(
-                            appState = appState,
-                            restartApp = restartApp,
-                            onSettingsClick = { showSettingsDialog = true },
-                            onAddFlowActiveChange = { addFlowActive = it }
-                        )
+                        CompositionLocalProvider(LocalSession provides appState.session) {
+                            NavigationGraph(
+                                appState = appState,
+                                restartApp = restartApp,
+                                onSettingsClick = { showSettingsDialog = true },
+                                onAddFlowActiveChange = { addFlowActive = it }
+                            )
+                        }
                     }
                     // The bar overlays the content (no reserved strip) so the area
                     // around the pill is fully transparent and content scrolls under it.
@@ -241,7 +246,7 @@ fun BottomNavigation(
     // Unread message count for the Chat tab badge; refresh as the user moves around.
     val chatUnreadVM: ChatUnreadViewModel = hiltViewModel()
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(currentRoute, owner) {
+    LaunchedEffect(currentRoute, owner, appState.session) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             chatUnreadVM.refresh()
             while (currentRoute == Screen.Home.route) {
@@ -442,17 +447,11 @@ fun NavigationGraph(
                     onSearchClick = { appState.navigateToSearch() },
                     onMapClick = { navController.navigate(Screen.MapSearch.route) },
                     onNotificationClick = {
-                        if (isUserLoggedIn()) {
-                            navController.navigate(Screen.Notifications.route)
-                        } else {
-                            navController.navigate(Screen.Welcome.route)
-                        }
+                        appState.navigateToTopLevelDestination(NavItems.Notifications)
                     },
                     searchBarModifier = searchBarModifier,
                     postImageModifier = postImageModifier,
-                    onLoginRequired = {
-                        navController.navigate(Screen.Welcome.route)
-                    },
+                    onLoginRequired = appState::requestLogin,
                 )
             }
 
@@ -497,9 +496,7 @@ fun NavigationGraph(
                             ).route
                         )
                     },
-                    onLoginRequired = {
-                        navController.navigate(Screen.Welcome.route)
-                    },
+                    onLoginRequired = appState::requestLogin,
                     navigateToChat = {
                         navController.navigate(Screen.ChatDetail(it).route)
                     },
@@ -782,13 +779,8 @@ fun NavigationGraph(
                     toForgotPassword = {
                         navController.navigate(Screen.ForgotPassword(it).route)
                     },
-                    goToRegistration = {
-                        navController.navigate(Screen.Welcome.route) {
-                            popUpTo(navController.graph.id) {
-                                inclusive = true
-                            }
-                        }
-                    },
+                    onLogin = { appState.requestLogin(LoginReason.Account) },
+                    onLoggedOut = { appState.finishLogout() },
                     restartApp = {
                         restartApp.invoke()
                     },
@@ -815,7 +807,8 @@ fun NavigationGraph(
 
             composable(route = Screen.NotificationSettings.route) {
                 uz.promo.selling.ui.main.profile.NotificationSettingsRoute(
-                    onBackClick = navController::popBackStack
+                    onBackClick = navController::popBackStack,
+                    onLogin = { appState.requestLogin(LoginReason.Account) }
                 )
             }
 
@@ -865,7 +858,7 @@ fun NavigationGraph(
                     animatedVisibilityScope = this@composable
                 )
                 SearchRoute(
-                    onLoginRequired = { navController.navigate(Screen.Welcome.route) },
+                    onLoginRequired = { appState.requestLogin(LoginReason.SaveSearch) },
                     onBackClick = navController::popBackStack,
                     onItemClick = {
                         navController.navigate(Screen.ProductDetails(it).route)
@@ -892,30 +885,8 @@ fun NavigationGraph(
             ) {
                 val googleAuthVM = hiltViewModel<GoogleAuthViewModel>()
                 val googleState = googleAuthVM.state.value
-                val context = androidx.compose.ui.platform.LocalContext.current
-
-                LaunchedEffect(googleState.result) {
-                    if (googleState.result != null && googleState.result.status) {
-                        if (googleState.needsProfile) {
-                            navController.navigate(Screen.CompleteProfile.route) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                            }
-                        } else {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                            }
-                        }
-                    }
-                }
-
-                // Google sign-in failures were previously silent — surface them.
-                LaunchedEffect(googleState.error) {
-                    if (googleState.error.isNotBlank()) {
-                        android.widget.Toast.makeText(
-                            context, localizedError(context, googleState.error), android.widget.Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
+                val context = LocalContext.current
+                GoogleSignInOutcome(googleAuthVM, appState::finishLogin, appState::openProfileCompletion)
 
                 val brandingModifier = Modifier.sharedBounds(
                     sharedContentState = rememberSharedContentState(key = "auth_branding"),
@@ -947,30 +918,8 @@ fun NavigationGraph(
             ) {
                 val googleAuthVM = hiltViewModel<GoogleAuthViewModel>()
                 val googleState = googleAuthVM.state.value
-                val context = androidx.compose.ui.platform.LocalContext.current
-
-                LaunchedEffect(googleState.result) {
-                    if (googleState.result != null && googleState.result.status) {
-                        if (googleState.needsProfile) {
-                            navController.navigate(Screen.CompleteProfile.route) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                            }
-                        } else {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                            }
-                        }
-                    }
-                }
-
-                // Google sign-in failures were previously silent — surface them.
-                LaunchedEffect(googleState.error) {
-                    if (googleState.error.isNotBlank()) {
-                        android.widget.Toast.makeText(
-                            context, localizedError(context, googleState.error), android.widget.Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
+                val context = LocalContext.current
+                GoogleSignInOutcome(googleAuthVM, appState::finishLogin, appState::openProfileCompletion)
 
                 val brandingModifier = Modifier.sharedBounds(
                     sharedContentState = rememberSharedContentState(key = "auth_branding"),
@@ -981,13 +930,7 @@ fun NavigationGraph(
                     navigateToVerification = {
                         navController.navigate(Screen.Verification(it).route)
                     },
-                    navigateToMainScreen = {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(navController.graph.id) {
-                                inclusive = true
-                            }
-                        }
-                    },
+                    navigateToMainScreen = appState::finishLogin,
                     forgotPassword = {
                         navController.navigate(Screen.ForgotPassword(true).route)
                     },
@@ -1019,11 +962,9 @@ fun NavigationGraph(
                     prefillLastname = googleState.prefillLastname,
                     prefillPhotoUrl = googleState.prefillPhotoUrl,
                     onSubmit = { name, lastname, phone, photoUri ->
-                        googleAuthVM.completeProfile(name, lastname, phone, photoUri) {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                            }
-                        }
+                        googleAuthVM.completeProfile(
+                            name, lastname, phone, photoUri, onSuccess = appState::finishLogin
+                        )
                     }
                 )
             }
@@ -1044,13 +985,7 @@ fun NavigationGraph(
                 emailParam?.let {
                     VerificationRoute(
                         emailParam = it,
-                        navigateToMainScreen = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(navController.graph.id) {
-                                    inclusive = true
-                                }
-                            }
-                        },
+                        navigateToMainScreen = appState::finishLogin,
                         onBackPressed = navController::popBackStack
                     )
                 }
@@ -1088,10 +1023,9 @@ fun NavigationGraph(
 
                 ResetPasswordRoute(
                     goToLoginPage = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(navController.graph.id) {
-                                inclusive = true
-                            }
+                        // Keeps the screen the guest came from underneath the login form.
+                        if (!navController.popBackStack(Screen.Login.route, false)) {
+                            navController.navigate(Screen.Login.route)
                         }
                     },
                     mEmail = email,
