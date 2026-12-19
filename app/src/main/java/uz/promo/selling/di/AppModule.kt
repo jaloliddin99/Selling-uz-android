@@ -36,8 +36,6 @@ object AppModule {
     fun provideRetrofitInstance(
         @ApplicationContext context: Context
     ): ApiInterface{
-        val interceptor = HttpLoggingInterceptor()
-        interceptor.setLevel(HttpLoggingInterceptor.Level.BODY)
         val builder = OkHttpClient.Builder()
         builder.connectTimeout(20, TimeUnit.SECONDS)
         // AI endpoints make multiple model calls server-side, so reads can take
@@ -45,7 +43,6 @@ object AppModule {
         // still return immediately.
         builder.readTimeout(60, TimeUnit.SECONDS)
         builder.writeTimeout(60, TimeUnit.SECONDS)
-        builder.addInterceptor(interceptor)
 
         val chuckerCollector = ChuckerCollector(
             context = context,
@@ -56,11 +53,14 @@ object AppModule {
         val chuckerInterceptor = ChuckerInterceptor.Builder(context)
             .collector(chuckerCollector)
             .maxContentLength(500_000L)
-            .redactHeaders("Auth-Token", "Bearer")
+            .redactHeaders("Authorization")
             .alwaysReadResponseBody(true)
             .build()
 
-        builder.addInterceptor(interceptor)
+        // Bodies carry passwords and session tokens, so the published app must never log them.
+        if (BuildConfig.DEBUG) {
+            builder.addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BODY))
+        }
         builder.addInterceptor(chuckerInterceptor)
         builder.addInterceptor(AuthInterceptor())
 

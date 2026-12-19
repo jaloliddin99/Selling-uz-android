@@ -1,7 +1,6 @@
 package uz.promo.selling.ui.auth
 
 
-import android.util.Log
 import uz.promo.selling.utils.tr
 
 class PhoneNumberState(val phone: String? = "+998") :
@@ -21,7 +20,6 @@ private fun phoneNumberValidationError(phone: String): String {
 }
 
 private fun isPhoneValid(phone: String): Boolean {
-    Log.d("TAG", "PhoneNumberdwadawdawdawdawdawd 000 $phone , ${phone.length}")
     return  phone.length == 13
 }
 
